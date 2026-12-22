@@ -90,15 +90,14 @@ fun SplashContent() {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(Spacing.xs),
             ) {
-                Text("MoMoney", color = colors.textPrimary, fontSize = 32.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.03).em)
-                Text("Real markets. Virtual money.", color = colors.textSecondary, fontSize = 15.sp)
+                Text("MoMoney", color = colors.textPrimary, style = MoTheme.type.displaySmall)
+                Text("Real markets. Virtual money.", color = colors.textSecondary, style = MoTheme.type.bodyLarge)
             }
         }
         Text(
             "Paper trading simulator",
             color = colors.textTertiary,
-            fontSize = 12.sp,
-            letterSpacing = 0.08.em,
+            style = MoTheme.type.labelMedium,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()

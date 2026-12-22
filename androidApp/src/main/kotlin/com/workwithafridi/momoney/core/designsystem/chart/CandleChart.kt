@@ -91,8 +91,8 @@ fun CandleChart(
     val colors = MoTheme.colors
     val axisWidthPx = with(LocalDensity.current) { 62.dp.toPx() }
     val measurer = rememberTextMeasurer()
-    val axisStyle = TextStyle(fontSize = 10.sp, color = colors.textTertiary, fontFeatureSettings = TabularNumbers)
-    val tagStyle = TextStyle(fontSize = 10.sp, color = colors.background, fontFeatureSettings = TabularNumbers)
+    val axisStyle = MoTheme.numbers.small.copy(fontSize = 11.sp, lineHeight = 14.sp, color = colors.textTertiary)
+    val tagStyle = MoTheme.numbers.small.copy(fontSize = 11.sp, lineHeight = 14.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = colors.surface)
     val candles = data.candles
     val defaultVisible = if (mode == ChartMode.Compact) 56f else 90f
 
