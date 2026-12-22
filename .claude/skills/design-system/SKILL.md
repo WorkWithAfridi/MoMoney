@@ -8,30 +8,34 @@ description: Use when creating or styling any Android UI element, choosing color
 ## Tokens (`theme/`)
 
 - **Access:** `MoTheme.colors`, `MoTheme.type`, `MoTheme.numbers` (tabular figures for all amounts).
-- **Spacing and shape:** `Spacing.{xxs,xs,sm,md,lg,xl,xxl,xxxl,huge,screen}` (screen padding is 20dp), `Radius.*`, `Elevation`, `MinTouchTarget`, and `Motion` (`short()`, `medium()`, `long()`).
-- **Midnight Terminal (dark) palette:**
-  - Backgrounds: background `#0B0F14`, surface `#151C25`, elevated `#202B36`, divider `#293542`.
-  - Status: primary/positive `#64E6B0`, negative `#F0707D`, warning `#F6BF61`.
-  - Text: primary `#E6EDF5`, secondary `#A6B2C1`.
-- **Light theme:** a mirrored palette, with `ThemePreference.isDark()` resolving the system option.
+- **Spacing and shape:** `Spacing.{xxs,xs,sm,md,lg,xl,xxl,xxxl,huge,screen}` (screen padding 20dp), `Radius.{xs 8, sm 12, md 16, lg 22, xl 28, pill}` (`cardDp` 22, `sheetDp` 30), `Border.{hairline, emphasis}`, `IconSize.{xs,sm,md,lg,badge}`, `Elevation.{none,raised,overlay}`, `MinTouchTarget` (48dp).
+- **"MoMoney Studio" palette (ADR-010):**
+  - Light: canvas `#F3F4F2`, surface `#FFFFFF`, primary (ink) `#161616`.
+  - Dark: canvas `#101110`, surface `#1C1E1C`, primary (paper) `#F2F4F1`.
+  - Text-safe semantics (AA): `positive`, `negative`, `warning`. Graphic-only accents: `positiveAccent` (`#55C878` / `#70D991`), `negativeAccent` (`#E66C65` / `#F08A82`), `warningAccent`. Never put accents on text.
+  - Assets: `bitcoin`, `cash`. Tonal fills: `surfaceElevated`, `surfaceHighlight`.
+- **Typography (ADR-011):** Manrope for `display*`, `headline*`, `titleLarge` and `numbers.hero/large`; Inter for everything else. All `MoTheme.numbers` styles use tabular figures.
+- **Motion (ADR-012):** `Motion.micro()/short()/medium()/long()/exit()/press()/settle()`, `Motion.orSnap(spec)`, `Motion.reduced`. Primitives in `motion/MotionPrimitives.kt`: `Modifier.pressScale`, `Modifier.entrance(index)`, `RollingText`, `animatedFraction`. Read animated values in `graphicsLayer`/`drawBehind`; respect reduced motion.
+- **Theme switching** cross-fades the palette inside `MoMoneyTheme`; don't add per-screen theme animations.
 - **Never** use literal colors or `MaterialTheme.colorScheme` directly in features. Add a token instead.
 
 ## Component catalog (`component/`, `chart/`). Reuse before creating.
 
 | File | Components |
 |---|---|
-| Buttons.kt | `MoPrimaryButton` (`MoButtonTone.Primary/Positive/Negative/Neutral`), `MoSecondaryButton`, `MoTextButton` |
+| Buttons.kt | `MoPrimaryButton` (ink pill; `MoButtonTone.Primary/Positive/Negative/Neutral`), `MoSecondaryButton` (tonal pill), `MoTextButton`, `MoIconButton` (round, 48dp target) |
 | Surfaces.kt | `MoCard`, `SectionHeader`, `MoDivider`, `IconBadge`, `MoTag`, `KeyValueRow`, `ScreenColumnSpacer` |
-| Financial.kt | `AmountText` (flash on change), `PriceChangeIndicator`, `Trend`, `BalanceTile`, `AssetCard`, `AssetIcon`, `AllocationBar`, `StatItem` |
+| Financial.kt | `AmountText` (flash on change, `roll = true` for rolling digits), `PriceChangeIndicator`, `Trend`, `BalanceTile`, `AssetCard`, `AssetIcon`, `AllocationBar`, `StatItem` |
 | Status.kt | `StatusTone`, `StatusDot`, `ConnectionIndicator`, `SimulatedBadge`, `StatusBanner` |
 | States.kt | `Skeleton`, `EmptyState`, `ErrorState` |
-| Selectors.kt | `SegmentedSelector`, `PercentageSelector` |
+| Selectors.kt | `SegmentedSelector` (`SegmentedStyle.Track` pill track / `Subtle` soft pill, sliding indicator), `PercentageSelector` |
 | Keypad.kt | `NumericKeypad` (configurable `keyHeight`) |
 | ListItems.kt | `TransactionListItem`, `SettingsGroup`, `SettingsRow`, `SettingsSwitchRow`, `RadioOptionRow` |
 | Overlays.kt | `ConfirmationDialog`, `MoBottomSheet`, `MoSnackbarHost`, `SheetTitle` |
 | AppBars.kt | `BrandMark`, `Wordmark`, `MoTopAppBar`, `MoDetailAppBar`, `ScreenTitle` |
-| chart/CandleChart.kt | `CandleChart(ChartData, ChartMode.Compact/Expanded)` with axes, last-price tag, crosshair/OHLC, volume, and pinch/pan when expanded |
-| chart/Sparkline.kt | `Sparkline` |
+| chart/CandleChart.kt | `CandleChart(ChartData, ChartMode.Compact/Expanded)`: OHLCV candles (mandatory; never replace with a line/area), dashed grid, right axis, last-price pill, crosshair + OHLC readout, volume, tap-scrub (compact) and long-press/pinch/pan (expanded), one-shot reveal per timeframe |
+| chart/Sparkline.kt | `Sparkline` (supplementary trends only) |
+| motion/MotionPrimitives.kt | `pressScale`, `entrance`, `RollingText`, `animatedFraction` |
 
 Check the current list with `Grep "^fun [A-Z]" core/designsystem`.
 

@@ -78,3 +78,27 @@ Format: `ADR-NNN · date · title`, then **Decision / Why / Consequences**.
   - No fees or slippage.
 - **Why:** Spec §7.
 - **Consequences:** Any change to these rules needs a new ADR plus updated tests in `TradeCalculatorTest`.
+
+### ADR-010 · 2026-12-22 · "MoMoney Studio" visual identity replaces Midnight Terminal
+- **Decision:**
+  - Warm neutral canvas (light `#F3F4F2`, dark `#101110`), white/graphite rounded cards (22dp), bento grouping.
+  - Monochrome primary actions: ink pill in light, paper pill in dark. Buy and Sell both use the primary pill on the sheet; on Market, Buy is primary and Sell is tonal.
+  - Green/red are split into AA text colors (`positive`/`negative`/`warning`) and graphic-only accents (`positiveAccent` `#55C878`, `negativeAccent` `#E66C65`, …). The bright accents are 1.9–3.1:1 on the canvas, so they are never used for text.
+  - Minimal elevation and borders; no gradients, neon or glass effects.
+- **Why:** User-requested modernization (calmer, original identity; references were for mood only).
+- **Consequences:** Features use tokens only. New semantic colors need both a text-safe and an accent variant when they appear as text and graphics.
+
+### ADR-011 · 2026-12-22 · Bundled Manrope + Inter typography
+- **Decision:** Manrope (display, headings, hero figures) and Inter (body, labels, figures), both SIL OFL 1.1, bundled as subset variable fonts in `res/font` (Inter instanced at opsz 14). Tabular figures (`tnum`) on all numeric styles. No downloadable fonts.
+- **Why:** Consistent rendering offline and on every device; tabular figures keep ticking prices from jittering.
+- **Consequences:** License texts ship in `assets/licenses/` and `THIRD_PARTY_NOTICES.md`, with credit in About. Glyphs outside the subset (Latin-1, punctuation, arrows, −, ≈) fall back to the system font. Re-subset if new scripts or symbols are needed.
+
+### ADR-012 · 2026-12-22 · Motion system and K-line preservation
+- **Decision:**
+  - Tiers in `theme/Motion.kt`: micro 120 ms, short 200 ms, medium 300 ms, long 420 ms; standard/emphasized/exit easing; press and settle springs.
+  - Reusable primitives in `designsystem/motion/` (`pressScale`, `entrance`, `RollingText`, `animatedFraction`).
+  - Reduced motion follows the system animator scale (`LocalReducedMotion`); everything snaps or crossfades when it is off.
+  - Per-frame values are read in draw/layer phases. Animations never gate trades, navigation or app start (splash timing remains the ViewModel's).
+  - The Market and expanded chart remain an OHLCV **candlestick** chart (assessment requirement). Restyling must keep zoom, pan, long-press and tap-scrub, and the `ChartCandle`/`ChartData` API that future Binance REST klines and WebSocket candle updates will feed. Line/area visuals are allowed only as supplementary portfolio/asset trends.
+- **Why:** User-requested motion design without compromising correctness, performance or accessibility.
+- **Consequences:** New animations reuse these specs and primitives instead of ad-hoc durations.

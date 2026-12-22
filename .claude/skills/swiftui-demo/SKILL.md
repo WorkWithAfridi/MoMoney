@@ -17,7 +17,7 @@ description: Use when working on the iOS demo in iosApp (SwiftUI views, view mod
   - All numbers come preformatted from Kotlin.
   - `btcAllocationFraction` (a `Double`) is used only for bar widths.
   - If you need a new value, add it to the Kotlin facade (`sharedLogic/.../demo/`) and test it in `commonTest`.
-- **Theme:** mirror the Midnight Terminal tokens in the `Theme` enum in `DemoView.swift`; don't invent colors. Use SF Symbols and `.monospacedDigit()` for figures.
+- **Theme:** mirror the MoMoney Studio tokens (adaptive light/dark) in the `Theme` enum in `DemoView.swift`; don't invent colors. Use SF Symbols and `.monospacedDigit()` for figures.
 - **Project files:** the Xcode project uses synchronized folders (objectVersion 77), so new `.swift` files in `iosApp/iosApp/` are included automatically. Don't hand-edit `project.pbxproj`.
 - **Kotlin interop:**
   - Companion constants: `PortfolioDemoFacade.companion.SAMPLE`.

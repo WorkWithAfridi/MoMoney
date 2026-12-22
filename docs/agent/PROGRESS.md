@@ -6,7 +6,9 @@ _Keep this file short. Update it at the end of every task: move items between li
 
 **Phase 1: UI/UX on simulated data. COMPLETE (2026-12-22).**
 
-**Next:** UI refinement — micro-interactions, transitions and animation polish (no new features).
+**UI modernization ("MoMoney Studio" + motion) COMPLETE (2026-12-22).** See ADR-010…012.
+
+**Next:** awaiting the user's go-ahead for Phase 2.
 
 **Gate:** do **not** begin Phase 2 (real Binance data, Ktor, Room, DataStore) until the user explicitly instructs it.
 
@@ -42,6 +44,14 @@ _Keep this file short. Update it at the end of every task: move items between li
   - tag `v0.1.0-ui-baseline`;
   - `scripts/verify.sh` passes on a fresh clone (18 tests, `assembleDebug` OK).
 
+- 2026-12-22 — UI modernization:
+  - Studio tokens (warm canvas, white modules, ink pills, AA text vs graphic accents), bundled Manrope + Inter (OFL, credited in About);
+  - motion system (tiers, springs, reduced motion) and primitives; theme cross-fade;
+  - every screen restyled; K-line candlestick chart kept and restyled (gestures unchanged);
+  - responsive fixes for 360×640dp at font scale 1.3, phone landscape and tablet;
+  - SwiftUI demo restyled (not compiled);
+  - `verify.sh` passes (18 tests, `assembleDebug`, no warnings); emulator checks in light/dark, small, landscape, tablet, reduced motion, stale/offline/disconnected/chart-error.
+
 ## Outstanding (in spec priority order)
 
 1. Create the public GitHub remote and push (the user must approve).
@@ -70,3 +80,6 @@ _Keep this file short. Update it at the end of every task: move items between li
 - No Android unit or UI tests yet; Android verification so far is manual on the emulator.
 - iOS code is unverified (never compiled).
 - `Platform.kt` (`expect fun getPlatform`) is unused template code and can be removed.
+- Font subsets cover Latin-1 plus common symbols; other scripts fall back to the system font.
+- Animation smoothness was judged visually on the emulator; no frame-timing (macrobenchmark/JankStats) measurements were taken.
+- Compact keypad keys are 40dp tall on screens under 680dp (full-width, so the 48dp minimum holds horizontally only).
