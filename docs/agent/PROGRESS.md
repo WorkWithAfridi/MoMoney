@@ -52,23 +52,24 @@ _Keep this file short. Update it at the end of every task: move items between li
   - SwiftUI demo restyled (not compiled);
   - `verify.sh` passes (18 tests, `assembleDebug`, no warnings); emulator checks in light/dark, small, landscape, tablet, reduced motion, stale/offline/disconnected/chart-error.
 
+- 2026-12-22 — Remote `origin` = github.com/WorkWithAfridi/MoMoney; `main` and tag `v0.1.0-ui-baseline` pushed.
+
 ## Outstanding (in spec priority order)
 
-1. Create the public GitHub remote and push (the user must approve).
-2. **Phase 2 (M2):**
+1. **Phase 2 (M2):**
    - Ktor `BinanceMarketRepository`, REST klines and WS trade+kline, merged by interval and open time;
    - backoff reconnect;
    - MockEngine tests.
-3. **Phase 2 (M3):**
+2. **Phase 2 (M3):**
    - Room KMP wallet, trade ledger, snapshot and candle cache, with atomic trade and reset transactions;
    - DataStore session and preferences.
-4. Swap the `AppContainer` wiring; remove `demoTools` from production builds; offline and cached states with real data.
-5. Android tests:
+3. Swap the `AppContainer` wiring; remove `demoTools` from production builds; offline and cached states with real data.
+4. Android tests:
    - ViewModel unit tests;
    - Room instrumentation tests;
    - a Compose UI smoke test.
-6. iOS: build and run the demo on a macOS simulator.
-7. Release:
+5. iOS: build and run the demo on a macOS simulator.
+6. Release:
    - signed APK at `dist/MoMoney.apk`;
    - README screenshots;
    - clean-device install test.
