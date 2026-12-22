@@ -1,6 +1,18 @@
 package com.workwithafridi.momoney.feature.market
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.width
+import com.workwithafridi.momoney.core.designsystem.component.MoIconButton
+import com.workwithafridi.momoney.core.designsystem.component.MoSecondaryButton
+import com.workwithafridi.momoney.core.designsystem.component.SectionHeader
+import com.workwithafridi.momoney.core.designsystem.motion.entrance
+import com.workwithafridi.momoney.core.designsystem.theme.Motion
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,8 +31,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.CurrencyBitcoin
 import androidx.compose.material.icons.rounded.OpenInFull
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -114,11 +124,14 @@ fun MarketContent(
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = Spacing.screen),
-                verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+                verticalArrangement = Arrangement.spacedBy(Spacing.md),
             ) {
-                Spacer(Modifier.height(Spacing.xs))
-                MarketPriceHeader(state)
-                AnimatedVisibility(state.alert != null) {
+                Spacer(Modifier.height(Spacing.xxs))
+                AnimatedVisibility(
+                    visible = state.alert != null,
+                    enter = fadeIn(Motion.short()) + expandVertically(Motion.short()),
+                    exit = fadeOut(Motion.micro()) + shrinkVertically(Motion.short()),
+                ) {
                     state.alert?.let { alert ->
                         StatusBanner(
                             title = alert.title,
@@ -129,16 +142,19 @@ fun MarketContent(
                         )
                     }
                 }
-                ChartCard(state, onAction, onExpandChart)
-                if (state.stats.isNotEmpty()) StatsCard(state)
-                SectionLabel("Your balances")
-                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                PriceChartModule(state, onAction, onExpandChart, Modifier.entrance(0))
+                SectionHeader("Your balances", action = "View portfolio", onAction = onOpenPortfolio)
+                Row(
+                    Modifier.height(IntrinsicSize.Min).entrance(1),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                ) {
                     BalanceTile(
-                        label = "Available USD",
+                        label = "Available cash",
                         value = state.usdAvailable,
-                        supporting = "Virtual cash",
+                        supporting = "Virtual USD",
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                         icon = Icons.Rounded.AccountBalanceWallet,
+                        onClick = onOpenPortfolio,
                     )
                     BalanceTile(
                         label = "BTC holdings",
@@ -147,102 +163,118 @@ fun MarketContent(
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                         icon = Icons.Rounded.CurrencyBitcoin,
                         accent = MoTheme.colors.bitcoin,
+                        onClick = onOpenPortfolio,
                     )
                 }
-                com.workwithafridi.momoney.core.designsystem.component.MoTextButton("View portfolio", onOpenPortfolio)
-                Spacer(Modifier.height(Spacing.lg))
+                if (state.stats.isNotEmpty()) StatsCard(state, Modifier.entrance(2))
+                Spacer(Modifier.height(Spacing.md))
             }
         }
     }
 }
 
+/**
+ * The single white module from the Studio concept: asset label, live price, 24h change, the
+ * K-line chart and the timeframe row, read top to bottom as one unit.
+ */
 @Composable
-private fun SectionLabel(text: String) {
-    Text(text, style = MoTheme.type.titleMedium, color = MoTheme.colors.textPrimary)
-}
-
-@Composable
-private fun ChartCard(state: MarketUiState, onAction: (MarketAction) -> Unit, onExpandChart: () -> Unit) {
-    MoCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(Spacing.md)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            TimeframeSelector(state.interval, { onAction(MarketAction.SelectInterval(it)) })
-            Spacer(Modifier.weight(1f))
-            IconButton(onClick = onExpandChart) {
-                Icon(Icons.Rounded.OpenInFull, contentDescription = "Expand chart", tint = MoTheme.colors.textSecondary)
-            }
-        }
-        Spacer(Modifier.height(Spacing.sm))
+private fun PriceChartModule(
+    state: MarketUiState,
+    onAction: (MarketAction) -> Unit,
+    onExpandChart: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    MoCard(modifier = modifier, contentPadding = PaddingValues(Spacing.lg)) {
+        MarketPriceHeader(state)
+        Spacer(Modifier.height(Spacing.md))
         ChartArea(
             chart = state.chart,
             onRetry = { onAction(MarketAction.RetryChart) },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(280.dp),
+                .height(260.dp),
         )
-        if (state.chart is ChartUiState.Ready) Text(
-            "Drag across the chart to inspect candles",
-            style = MoTheme.type.labelSmall,
-            color = MoTheme.colors.textTertiary,
-            modifier = Modifier.padding(top = Spacing.xs, start = Spacing.xs),
-        )
-    }
-}
-
-@Composable
-private fun StatsCard(state: MarketUiState) {
-    MoCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Market statistics", style = MoTheme.type.titleSmall, color = MoTheme.colors.textPrimary, modifier = Modifier.weight(1f))
-            if (state.isSimulated) Text("Simulated", style = MoTheme.type.labelSmall, color = MoTheme.colors.textTertiary)
-        }
         Spacer(Modifier.height(Spacing.sm))
-        state.stats.chunked(2).forEach { row ->
-            Row {
-                row.forEach { StatItem(it.label, it.value, Modifier.weight(1f)) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun TradeActionBar(state: MarketUiState, onTrade: (TradeSide) -> Unit) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = Spacing.screen, vertical = Spacing.md),
-    ) {
-        Box(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 720.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                MoPrimaryButton(
-                    text = "Sell",
-                    onClick = { onTrade(TradeSide.SELL) },
-                    tone = MoButtonTone.Negative,
-                    enabled = state.canSell,
-                    modifier = Modifier.weight(1f),
-                )
-                MoPrimaryButton(
-                    text = "Buy",
-                    onClick = { onTrade(TradeSide.BUY) },
-                    tone = MoButtonTone.Positive,
-                    enabled = state.canTrade,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
-        if (!state.canTrade && !state.isLoading) {
-            Text(
-                "Trading paused until a live price is available",
-                style = MoTheme.type.labelSmall,
-                color = MoTheme.colors.textTertiary,
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .padding(top = Spacing.xs),
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TimeframeSelector(
+                selected = state.interval,
+                onSelect = { onAction(MarketAction.SelectInterval(it)) },
+                modifier = Modifier.weight(1f),
+                fillWidth = true,
+            )
+            Spacer(Modifier.width(Spacing.sm))
+            MoIconButton(
+                icon = Icons.Rounded.OpenInFull,
+                contentDescription = "Expand chart",
+                onClick = onExpandChart,
+                container = MoTheme.colors.surfaceHighlight,
+                size = 40.dp,
             )
         }
     }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF0B0F14, heightDp = 900)
+@Composable
+private fun StatsCard(state: MarketUiState, modifier: Modifier = Modifier) {
+    MoCard(modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("24h statistics", style = MoTheme.type.titleSmall, color = MoTheme.colors.textPrimary, modifier = Modifier.weight(1f))
+            if (state.isSimulated) Text("Simulated", style = MoTheme.type.labelSmall, color = MoTheme.colors.textTertiary)
+        }
+        Spacer(Modifier.height(Spacing.xs))
+        state.stats.chunked(2).forEach { row ->
+            Row {
+                row.forEach { StatItem(it.label, it.value, Modifier.weight(1f)) }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+/** Buy leads (ink pill), Sell follows (tonal pill), mirroring the Studio action hierarchy. */
+@Composable
+private fun TradeActionBar(state: MarketUiState, onTrade: (TradeSide) -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(MoTheme.colors.background)
+            .padding(horizontal = Spacing.screen, vertical = Spacing.md),
+    ) {
+        Row(
+            Modifier.align(Alignment.CenterHorizontally).widthIn(max = 720.dp),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+        ) {
+            MoPrimaryButton(
+                text = "Buy BTC",
+                onClick = { onTrade(TradeSide.BUY) },
+                tone = MoButtonTone.Primary,
+                enabled = state.canTrade,
+                modifier = Modifier.weight(1f),
+            )
+            MoSecondaryButton(
+                text = "Sell BTC",
+                onClick = { onTrade(TradeSide.SELL) },
+                enabled = state.canSell,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        AnimatedVisibility(
+            visible = !state.canTrade && !state.isLoading,
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+            enter = fadeIn(Motion.short()) + expandVertically(Motion.short()),
+            exit = fadeOut(Motion.micro()) + shrinkVertically(Motion.short()),
+        ) {
+            Text(
+                "Trading paused until a live price is available",
+                style = MoTheme.type.labelSmall,
+                color = MoTheme.colors.textTertiary,
+                modifier = Modifier.padding(top = Spacing.sm),
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF101110, heightDp = 900)
 @Composable
 private fun MarketLoadingPreview() = MoMoneyTheme(darkTheme = true) {
     MarketContent(MarketUiState(usdAvailable = "\$10,000.00", btcHolding = "0.00000000 BTC"), {}, {}, {}, {}, {})

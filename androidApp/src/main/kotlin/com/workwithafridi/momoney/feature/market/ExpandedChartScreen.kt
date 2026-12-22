@@ -1,6 +1,12 @@
 package com.workwithafridi.momoney.feature.market
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -8,7 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,7 +27,10 @@ import com.workwithafridi.momoney.core.designsystem.component.AmountText
 import com.workwithafridi.momoney.core.designsystem.component.ConnectionIndicator
 import com.workwithafridi.momoney.core.designsystem.component.MoDetailAppBar
 import com.workwithafridi.momoney.core.designsystem.component.PriceChangeIndicator
+import com.workwithafridi.momoney.core.designsystem.component.MoCard
+import com.workwithafridi.momoney.core.designsystem.component.SimulatedBadge
 import com.workwithafridi.momoney.core.designsystem.component.StatusBanner
+import com.workwithafridi.momoney.core.designsystem.theme.Motion
 import com.workwithafridi.momoney.core.designsystem.theme.MoTheme
 import com.workwithafridi.momoney.core.designsystem.theme.Spacing
 
@@ -44,29 +53,51 @@ fun ExpandedChartScreen(onBack: () -> Unit) {
             Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(horizontal = Spacing.lg)
+                .padding(horizontal = Spacing.screen)
                 .navigationBarsPadding(),
         ) {
+            AmountText(state.price ?: "—", style = MoTheme.numbers.large, flashTrend = state.priceTrend, roll = true)
+            Spacer(Modifier.height(Spacing.xs))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                AmountText(state.price ?: "—", style = MoTheme.numbers.large, flashTrend = state.priceTrend)
-                Spacer(Modifier.width(Spacing.md))
-                if (state.change != null) PriceChangeIndicator(state.change!!, state.changePercent, state.changeTrend)
+                state.change?.let { PriceChangeIndicator(it, state.changePercent, state.changeTrend) }
+                Spacer(Modifier.weight(1f).widthIn(min = Spacing.sm))
+                if (state.isSimulated) SimulatedBadge()
             }
-            Spacer(Modifier.height(Spacing.sm))
-            TimeframeSelector(state.interval, { viewModel.onAction(MarketAction.SelectInterval(it)) })
-            state.alert?.let {
-                Spacer(Modifier.height(Spacing.sm))
-                StatusBanner(it.title, it.message, it.tone, actionLabel = if (it.canReconnect) "Reconnect" else null, onAction = { viewModel.onAction(MarketAction.Reconnect) })
+            AnimatedVisibility(
+                visible = state.alert != null,
+                enter = fadeIn(Motion.short()) + expandVertically(Motion.short()),
+                exit = fadeOut(Motion.micro()) + shrinkVertically(Motion.short()),
+            ) {
+                state.alert?.let {
+                    StatusBanner(
+                        it.title, it.message, it.tone,
+                        actionLabel = if (it.canReconnect) "Reconnect" else null,
+                        onAction = { viewModel.onAction(MarketAction.Reconnect) },
+                        modifier = Modifier.padding(top = Spacing.sm),
+                    )
+                }
             }
             Spacer(Modifier.height(Spacing.md))
-            ChartArea(
-                chart = state.chart,
-                onRetry = { viewModel.onAction(MarketAction.RetryChart) },
-                mode = ChartMode.Expanded,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-            )
+            MoCard(
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                contentPadding = PaddingValues(start = Spacing.md, end = Spacing.md, top = Spacing.md, bottom = Spacing.sm),
+            ) {
+                ChartArea(
+                    chart = state.chart,
+                    onRetry = { viewModel.onAction(MarketAction.RetryChart) },
+                    mode = ChartMode.Expanded,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                )
+                Spacer(Modifier.height(Spacing.sm))
+                TimeframeSelector(
+                    selected = state.interval,
+                    onSelect = { viewModel.onAction(MarketAction.SelectInterval(it)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    fillWidth = true,
+                )
+            }
             Text(
                 "Pinch to zoom · Drag to pan · Long-press to inspect",
                 style = MoTheme.type.labelSmall,
