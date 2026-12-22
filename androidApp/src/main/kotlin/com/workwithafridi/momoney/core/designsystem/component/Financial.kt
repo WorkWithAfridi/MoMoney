@@ -176,7 +176,7 @@ fun AssetCard(
 @Composable
 fun AssetIcon(isBitcoin: Boolean, size: androidx.compose.ui.unit.Dp = 40.dp) {
     if (isBitcoin) {
-        IconBadge(Icons.Rounded.CurrencyBitcoin, tint = Color(0xFF1A1206), background = Color(0xFFF7A93B), size = size)
+        IconBadge(Icons.Rounded.CurrencyBitcoin, tint = MoTheme.colors.onBitcoin, background = MoTheme.colors.bitcoin, size = size)
     } else {
         Box(
             Modifier
@@ -198,8 +198,8 @@ fun AllocationBar(
     usdLabel: String,
     modifier: Modifier = Modifier,
 ) {
-    val btcColor = Color(0xFFF7A93B)
-    val usdColor = MoTheme.colors.primary
+    val btcColor = MoTheme.colors.bitcoin
+    val usdColor = MoTheme.colors.cash
     val track = MoTheme.colors.surfaceElevated
     Column(modifier.semantics(mergeDescendants = true) { contentDescription = "Allocation: Bitcoin $btcLabel, US dollars $usdLabel" }) {
         Canvas(

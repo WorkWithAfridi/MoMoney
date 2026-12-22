@@ -96,7 +96,7 @@ fun MoSnackbarHost(state: SnackbarHostState, modifier: Modifier = Modifier) {
             shape = Radius.md,
             containerColor = MoTheme.colors.textPrimary,
             contentColor = MoTheme.colors.background,
-            actionColor = if (MoTheme.colors.isDark) com.workwithafridi.momoney.core.designsystem.theme.Palette.MintDeep else com.workwithafridi.momoney.core.designsystem.theme.Palette.Mint,
+            actionColor = if (MoTheme.colors.isDark) com.workwithafridi.momoney.core.designsystem.theme.Palette.GreenText else com.workwithafridi.momoney.core.designsystem.theme.Palette.GreenNight,
         )
     }
 }

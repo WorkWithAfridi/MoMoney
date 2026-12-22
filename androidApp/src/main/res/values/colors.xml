@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="mo_ink">#0B0F14</color>
-    <color name="mo_paper">#F5F7FA</color>
+    <!-- MoMoney Studio launch colors (mirrors Compose tokens; night variants in values-night). -->
+    <color name="mo_canvas">#F3F4F2</color>
+    <color name="mo_mark">#161616</color>
+    <color name="mo_accent">#55C878</color>
+    <color name="mo_ink">#161616</color>
+    <color name="mo_linen">#F2F4F1</color>
 </resources>

@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.workwithafridi.momoney.core.designsystem.component.BrandMark
-import com.workwithafridi.momoney.core.designsystem.theme.DarkMoMoneyColors
+import com.workwithafridi.momoney.core.designsystem.theme.MoTheme
 import com.workwithafridi.momoney.core.designsystem.theme.Motion
 import com.workwithafridi.momoney.core.designsystem.theme.Spacing
 import com.workwithafridi.momoney.core.di.appViewModel
@@ -66,10 +66,10 @@ fun SplashScreen(onFinished: (SplashDestination) -> Unit) {
     SplashContent()
 }
 
-/** Always uses the dark brand palette so it continues seamlessly from the system splash. */
+/** Uses the current theme's canvas so it continues seamlessly from the (day/night) system splash. */
 @Composable
 fun SplashContent() {
-    val colors = DarkMoMoneyColors
+    val colors = MoTheme.colors
     val progress = remember { Animatable(0f) }
     LaunchedEffect(Unit) { progress.animateTo(1f, tween(Motion.LONG + 200, easing = Motion.Emphasized)) }
     Box(

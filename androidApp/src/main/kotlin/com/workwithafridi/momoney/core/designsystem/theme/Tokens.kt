@@ -27,20 +27,41 @@ object Spacing {
 
 @Immutable
 object Radius {
-    val xs = RoundedCornerShape(6.dp)
-    val sm = RoundedCornerShape(10.dp)
-    val md = RoundedCornerShape(14.dp)
-    val lg = RoundedCornerShape(20.dp)
+    val xs = RoundedCornerShape(8.dp)
+    val sm = RoundedCornerShape(12.dp)
+    val md = RoundedCornerShape(16.dp)
+    val lg = RoundedCornerShape(22.dp)
     val xl = RoundedCornerShape(28.dp)
     val pill = RoundedCornerShape(percent = 50)
+
+    /** Raw corner values for Canvas drawing. */
+    val cardDp: Dp = 22.dp
+    val sheetDp: Dp = 30.dp
 }
 
-/** Elevation is expressed through tonal surfaces, with these shadow values used sparingly. */
+/** Hairline borders: used sparingly, mainly to separate white cards from the canvas in light theme. */
+@Immutable
+object Border {
+    val hairline: Dp = 1.dp
+    val emphasis: Dp = 1.5.dp
+}
+
+/** Icon sizes. */
+@Immutable
+object IconSize {
+    val xs: Dp = 14.dp
+    val sm: Dp = 18.dp
+    val md: Dp = 22.dp
+    val lg: Dp = 28.dp
+    val badge: Dp = 40.dp
+}
+
+/** Depth comes from tone (white on warm canvas) with almost no shadow. */
 @Immutable
 object Elevation {
     val none: Dp = 0.dp
     val raised: Dp = 1.dp
-    val overlay: Dp = 6.dp
+    val overlay: Dp = 8.dp
 }
 
 /** Minimum interactive size (accessibility). */

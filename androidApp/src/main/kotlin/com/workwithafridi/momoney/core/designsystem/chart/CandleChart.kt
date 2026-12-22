@@ -217,7 +217,7 @@ fun CandleChart(
                 visible.forEachIndexed { i, c ->
                     val cx = i * slot - shift + slot / 2
                     val h = c.volume / maxVol * volumeHeight
-                    val color = (if (c.bullish) colors.positive else colors.negative).copy(alpha = 0.28f)
+                    val color = (if (c.bullish) colors.positiveAccent else colors.negativeAccent).copy(alpha = 0.28f)
                     drawRect(color, Offset(cx - bodyW / 2, chartBottom - h), Size(bodyW, h))
                 }
             }
@@ -226,7 +226,7 @@ fun CandleChart(
             clipRectSafe(plotW, chartBottom) {
                 visible.forEachIndexed { i, c ->
                     val cx = i * slot - shift + slot / 2
-                    val color = if (c.bullish) colors.positive else colors.negative
+                    val color = if (c.bullish) colors.positiveAccent else colors.negativeAccent
                     drawLine(color, Offset(cx, y(c.high)), Offset(cx, y(c.low)), strokeWidth = max(1f, 1.dp.toPx()))
                     val top = y(max(c.open, c.close))
                     val bottom = y(min(c.open, c.close))
@@ -236,7 +236,7 @@ fun CandleChart(
 
             // Last price marker (always the latest candle, even if scrolled away)
             val last = candles.last()
-            val lastColor = if (last.bullish) colors.positive else colors.negative
+            val lastColor = if (last.bullish) colors.positiveAccent else colors.negativeAccent
             val ly = y(last.close).coerceIn(priceTop, priceBottom)
             drawLine(lastColor.copy(alpha = 0.7f), Offset(0f, ly), Offset(plotW, ly), strokeWidth = 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f)))
             drawTag(measurer, priceLabel(last.close), tagStyle, lastColor, Offset(plotW + 2.dp.toPx(), ly))

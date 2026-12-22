@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="mo_canvas">#101110</color>
+    <color name="mo_mark">#F2F4F1</color>
+    <color name="mo_accent">#70D991</color>
+</resources>

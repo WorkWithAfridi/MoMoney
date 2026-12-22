@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Brand splash (Android 12+ SplashScreen API, backported by core-splashscreen). -->
+    <!-- Brand splash (Android 12+ SplashScreen API, backported by core-splashscreen). Follows day/night. -->
     <style name="Theme.MoMoney.Starting" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/mo_ink</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="windowSplashScreenBackground">@color/mo_canvas</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_mark</item>
         <item name="postSplashScreenTheme">@style/Theme.MoMoney</item>
     </style>
 
-    <style name="Theme.MoMoney" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/mo_ink</item>
+    <style name="Theme.MoMoney" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/mo_canvas</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>

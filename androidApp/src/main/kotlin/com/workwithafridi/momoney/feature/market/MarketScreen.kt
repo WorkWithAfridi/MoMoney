@@ -146,7 +146,7 @@ fun MarketContent(
                         supporting = state.btcValue?.let { "≈ $it" } ?: "Value unavailable",
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                         icon = Icons.Rounded.CurrencyBitcoin,
-                        accent = androidx.compose.ui.graphics.Color(0xFFF7A93B),
+                        accent = MoTheme.colors.bitcoin,
                     )
                 }
                 com.workwithafridi.momoney.core.designsystem.component.MoTextButton("View portfolio", onOpenPortfolio)

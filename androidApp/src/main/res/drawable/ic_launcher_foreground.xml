@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- MoMoney mark: three candles forming an abstract "M". Safe zone: inner 66dp. -->
+<!-- MoMoney mark: three candles forming an abstract "M"; the rising middle candle carries the accent. Safe zone: inner 66dp. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <!-- wicks -->
-    <path android:fillColor="#9964E6B0" android:pathData="M40.6,35.5h1.8v29h-1.8z" />
-    <path android:fillColor="#9964E6B0" android:pathData="M53.1,41h1.8v19h-1.8z" />
-    <path android:fillColor="#9964E6B0" android:pathData="M65.6,34h1.8v30.5h-1.8z" />
+    <path android:fillColor="#80F2F4F1" android:pathData="M40.6,35.5h1.8v29h-1.8z" />
+    <path android:fillColor="#80F2F4F1" android:pathData="M53.1,41h1.8v19h-1.8z" />
+    <path android:fillColor="#80F2F4F1" android:pathData="M65.6,34h1.8v30.5h-1.8z" />
     <!-- bodies -->
-    <path android:fillColor="#64E6B0" android:pathData="M39.2,40.5h4.6a1.8,1.8 0,0 1,1.8 1.8v19.6a1.8,1.8 0,0 1,-1.8 1.8h-4.6a1.8,1.8 0,0 1,-1.8 -1.8v-19.6a1.8,1.8 0,0 1,1.8 -1.8z" />
-    <path android:fillColor="#64E6B0" android:pathData="M51.7,44.5h4.6a1.8,1.8 0,0 1,1.8 1.8v8.9a1.8,1.8 0,0 1,-1.8 1.8h-4.6a1.8,1.8 0,0 1,-1.8 -1.8v-8.9a1.8,1.8 0,0 1,1.8 -1.8z" />
-    <path android:fillColor="#64E6B0" android:pathData="M64.2,37.5h4.6a1.8,1.8 0,0 1,1.8 1.8v22.6a1.8,1.8 0,0 1,-1.8 1.8h-4.6a1.8,1.8 0,0 1,-1.8 -1.8v-22.6a1.8,1.8 0,0 1,1.8 -1.8z" />
+    <path android:fillColor="#F2F4F1" android:pathData="M39.2,40.5h4.6a1.8,1.8 0,0 1,1.8 1.8v19.6a1.8,1.8 0,0 1,-1.8 1.8h-4.6a1.8,1.8 0,0 1,-1.8 -1.8v-19.6a1.8,1.8 0,0 1,1.8 -1.8z" />
+    <path android:fillColor="#55C878" android:pathData="M51.7,44.5h4.6a1.8,1.8 0,0 1,1.8 1.8v8.9a1.8,1.8 0,0 1,-1.8 1.8h-4.6a1.8,1.8 0,0 1,-1.8 -1.8v-8.9a1.8,1.8 0,0 1,1.8 -1.8z" />
+    <path android:fillColor="#F2F4F1" android:pathData="M64.2,37.5h4.6a1.8,1.8 0,0 1,1.8 1.8v22.6a1.8,1.8 0,0 1,-1.8 1.8h-4.6a1.8,1.8 0,0 1,-1.8 -1.8v-22.6a1.8,1.8 0,0 1,1.8 -1.8z" />
 </vector>
