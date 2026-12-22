@@ -4,6 +4,9 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import com.workwithafridi.momoney.core.designsystem.theme.Motion
 import kotlin.math.abs
 
@@ -111,6 +114,7 @@ fun OnboardingContent(onFinish: () -> Unit) {
     val scope = rememberCoroutineScope()
     val isLast = pagerState.currentPage == pages.lastIndex
     val reduced = Motion.reduced
+    val short = LocalConfiguration.current.screenHeightDp < 700
     Column(
         Modifier
             .fillMaxSize()
@@ -135,6 +139,7 @@ fun OnboardingContent(onFinish: () -> Unit) {
             Column(
                 Modifier
                     .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = Spacing.xxl),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
@@ -142,7 +147,7 @@ fun OnboardingContent(onFinish: () -> Unit) {
                 OnboardingIllustration(
                     index,
                     page.icon,
-                    Modifier.graphicsLayer {
+                    Modifier.size(if (short) 168.dp else 220.dp).graphicsLayer {
                         if (reduced) return@graphicsLayer
                         val o = offset().coerceIn(-1f, 1f)
                         // Parallax: the illustration trails the text and settles with a slight scale.
@@ -153,7 +158,7 @@ fun OnboardingContent(onFinish: () -> Unit) {
                         alpha = 1f - 0.5f * abs(o)
                     },
                 )
-                Spacer(Modifier.height(Spacing.xxxl))
+                Spacer(Modifier.height(if (short) Spacing.xl else Spacing.xxxl))
                 Text(
                     page.title,
                     style = MoTheme.type.headlineMedium,
@@ -191,7 +196,7 @@ fun OnboardingContent(onFinish: () -> Unit) {
 @Composable
 private fun OnboardingIllustration(index: Int, icon: ImageVector, modifier: Modifier = Modifier) {
     val colors = MoTheme.colors
-    Box(modifier.size(220.dp), contentAlignment = Alignment.Center) {
+    Box(modifier, contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val rings = 3 + index
             for (i in 1..rings) {
@@ -199,10 +204,10 @@ private fun OnboardingIllustration(index: Int, icon: ImageVector, modifier: Modi
             }
         }
         Box(
-            Modifier.size(120.dp).clip(Radius.xl).background(colors.surface),
+            Modifier.fillMaxSize(0.55f).clip(Radius.xl).background(colors.surface),
             contentAlignment = Alignment.Center,
         ) {
-            IconBadge(icon, tint = colors.onPrimary, background = colors.primary, size = 72.dp)
+            IconBadge(icon, tint = colors.onPrimary, background = colors.primary, size = 64.dp)
         }
     }
 }

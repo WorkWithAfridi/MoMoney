@@ -21,6 +21,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.layout.width
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.workwithafridi.momoney.core.designsystem.chart.ChartMode
 import com.workwithafridi.momoney.core.designsystem.component.AmountText
@@ -39,6 +41,7 @@ import com.workwithafridi.momoney.core.designsystem.theme.Spacing
 fun ExpandedChartScreen(onBack: () -> Unit) {
     val viewModel = rememberMarketViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val shortHeight = LocalConfiguration.current.screenHeightDp < 480
     Scaffold(
         containerColor = MoTheme.colors.background,
         topBar = {
@@ -56,9 +59,16 @@ fun ExpandedChartScreen(onBack: () -> Unit) {
                 .padding(horizontal = Spacing.screen)
                 .navigationBarsPadding(),
         ) {
-            AmountText(state.price ?: "—", style = MoTheme.numbers.large, flashTrend = state.priceTrend, roll = true)
-            Spacer(Modifier.height(Spacing.xs))
+            // Landscape phones: one header row and no hint, so the candles get the height.
+            if (!shortHeight) {
+                AmountText(state.price ?: "—", style = MoTheme.numbers.large, flashTrend = state.priceTrend, roll = true)
+                Spacer(Modifier.height(Spacing.xs))
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
+                if (shortHeight) {
+                    AmountText(state.price ?: "—", style = MoTheme.numbers.medium, flashTrend = state.priceTrend, roll = true)
+                    Spacer(Modifier.width(Spacing.md))
+                }
                 state.change?.let { PriceChangeIndicator(it, state.changePercent, state.changeTrend) }
                 Spacer(Modifier.weight(1f).widthIn(min = Spacing.sm))
                 if (state.isSimulated) SimulatedBadge()
@@ -77,7 +87,7 @@ fun ExpandedChartScreen(onBack: () -> Unit) {
                     )
                 }
             }
-            Spacer(Modifier.height(Spacing.md))
+            Spacer(Modifier.height(if (shortHeight) Spacing.sm else Spacing.md))
             MoCard(
                 modifier = Modifier.fillMaxWidth().weight(1f),
                 contentPadding = PaddingValues(start = Spacing.md, end = Spacing.md, top = Spacing.md, bottom = Spacing.sm),
@@ -98,7 +108,7 @@ fun ExpandedChartScreen(onBack: () -> Unit) {
                     fillWidth = true,
                 )
             }
-            Text(
+            if (shortHeight) Spacer(Modifier.height(Spacing.sm)) else Text(
                 "Pinch to zoom · Drag to pan · Long-press to inspect",
                 style = MoTheme.type.labelSmall,
                 color = MoTheme.colors.textTertiary,

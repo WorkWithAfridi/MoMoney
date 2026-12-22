@@ -54,6 +54,7 @@ import com.workwithafridi.momoney.core.designsystem.theme.MoTheme
 import com.workwithafridi.momoney.core.designsystem.theme.Motion
 import com.workwithafridi.momoney.core.designsystem.theme.Radius
 import com.workwithafridi.momoney.core.designsystem.theme.Spacing
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
@@ -220,12 +221,17 @@ fun CandleChart(
 
             // Dashed grid + right price axis on "nice" round steps (1, 2, 2.5, 5 × 10^n)
             val step = niceStep((high - low) / 4f)
+            // Axis labels that would sit under the last-price pill are skipped (grid line stays).
+            val tagY = candles.lastOrNull()?.let { y(it.close).coerceIn(priceTop, priceBottom) }
+            val tagClearance = 18.dp.toPx()
             var tick = ceil(low / step) * step
             while (tick <= high) {
                 val gy = y(tick)
                 if (gy in priceTop..priceBottom) {
                     drawLine(colors.chartGrid, Offset(0f, gy), Offset(plotW, gy), strokeWidth = Border.hairline.toPx(), pathEffect = dash)
-                    drawAxisText(measurer, priceLabel(tick), axisStyle, Offset(plotW + 8.dp.toPx(), gy))
+                    if (tagY == null || abs(gy - tagY) > tagClearance) {
+                        drawAxisText(measurer, priceLabel(tick), axisStyle, Offset(plotW + 8.dp.toPx(), gy))
+                    }
                 }
                 tick += step
             }

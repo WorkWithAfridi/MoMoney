@@ -39,6 +39,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -97,6 +98,9 @@ fun MarketContent(
     onOpenPortfolio: () -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    // Phone landscape: a pinned action bar plus navigation would leave little room for the
+    // chart, so actions join the scrolling content instead.
+    val shortHeight = LocalConfiguration.current.screenHeightDp < 480
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MoTheme.colors.background,
@@ -115,7 +119,7 @@ fun MarketContent(
                 scrollBehavior = scrollBehavior,
             )
         },
-        bottomBar = { TradeActionBar(state, onTrade) },
+        bottomBar = { if (!shortHeight) TradeActionBar(state, onTrade) },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
             Column(
@@ -143,6 +147,7 @@ fun MarketContent(
                     }
                 }
                 PriceChartModule(state, onAction, onExpandChart, Modifier.entrance(0))
+                if (shortHeight) TradeActionBar(state, onTrade, inline = true)
                 SectionHeader("Your balances", action = "View portfolio", onAction = onOpenPortfolio)
                 Row(
                     Modifier.height(IntrinsicSize.Min).entrance(1),
@@ -233,15 +238,19 @@ private fun StatsCard(state: MarketUiState, modifier: Modifier = Modifier) {
 
 /** Buy leads (ink pill), Sell follows (tonal pill), mirroring the Studio action hierarchy. */
 @Composable
-private fun TradeActionBar(state: MarketUiState, onTrade: (TradeSide) -> Unit) {
+private fun TradeActionBar(state: MarketUiState, onTrade: (TradeSide) -> Unit, inline: Boolean = false) {
     Column(
         Modifier
             .fillMaxWidth()
-            .background(MoTheme.colors.background)
-            .padding(horizontal = Spacing.screen, vertical = Spacing.md),
+            .then(if (inline) Modifier else Modifier.background(MoTheme.colors.background).padding(vertical = Spacing.md)),
     ) {
+        // Same max width and inset as the content cards so the pills line up with them.
         Row(
-            Modifier.align(Alignment.CenterHorizontally).widthIn(max = 720.dp),
+            Modifier
+                .align(Alignment.CenterHorizontally)
+                .widthIn(max = 720.dp)
+                .fillMaxWidth()
+                .padding(horizontal = if (inline) 0.dp else Spacing.screen),
             horizontalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
             MoPrimaryButton(

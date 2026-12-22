@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.workwithafridi.momoney.core.designsystem.chart.CandleChart
@@ -56,6 +57,8 @@ fun MarketPriceHeader(state: MarketUiState, modifier: Modifier = Modifier) {
                 "${TradingPair.ASSET_NAME} · ${TradingPair.DISPLAY_NAME}",
                 style = MoTheme.type.labelMedium,
                 color = MoTheme.colors.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
             if (state.isSimulated) SimulatedBadge()

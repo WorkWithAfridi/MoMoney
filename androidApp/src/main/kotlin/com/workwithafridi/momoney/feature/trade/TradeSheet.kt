@@ -216,20 +216,31 @@ private fun EditStep(state: TradeUiState, onAction: (TradeAction) -> Unit) {
         state.connection?.let { ConnectionIndicator(it.label, it.tone, it.pulsing) }
     }
 
-    // Amount display
+    // Amount display. On short screens or with large fonts the caption is dropped visually
+    // (kept for TalkBack) so the primary action stays above the fold.
+    val config = LocalConfiguration.current
+    val tight = config.screenHeightDp < 680 || (config.screenHeightDp < 760 && config.fontScale > 1.15f)
+    val caption = if (isBuy) "You pay" else "You sell"
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(vertical = if (LocalConfiguration.current.screenHeightDp < 720) Spacing.sm else Spacing.lg)
-            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+            .padding(
+                vertical = when {
+                    tight -> Spacing.xs
+                    config.screenHeightDp < 720 -> Spacing.sm
+                    else -> Spacing.lg
+                },
+            )
+            .semantics(mergeDescendants = true) {
+                liveRegion = LiveRegionMode.Polite
+                if (tight) contentDescription = caption
+            },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(
-            if (isBuy) "You pay" else "You sell",
-            style = MoTheme.type.labelMedium,
-            color = MoTheme.colors.textTertiary,
-        )
-        Spacer(Modifier.height(Spacing.xs))
+        if (!tight) {
+            Text(caption, style = MoTheme.type.labelMedium, color = MoTheme.colors.textTertiary)
+            Spacer(Modifier.height(Spacing.xs))
+        }
         val amountColor by animateColorAsState(
             if (state.input.isEmpty()) MoTheme.colors.textTertiary else MoTheme.colors.textPrimary,
             Motion.micro(),
@@ -291,19 +302,24 @@ private fun EditStep(state: TradeUiState, onAction: (TradeAction) -> Unit) {
         }
     }
 
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(state.available, style = MoTheme.numbers.small, color = MoTheme.colors.textSecondary, modifier = Modifier.weight(1f))
-    }
-    Spacer(Modifier.height(Spacing.xs))
     val message = state.marketBlockedMessage ?: state.validationMessage
     val messageColor = if (state.marketBlockedMessage != null) MoTheme.colors.warning else MoTheme.colors.negative
+    if (!tight) {
+        Text(state.available, style = MoTheme.numbers.small, color = MoTheme.colors.textSecondary)
+        Spacer(Modifier.height(Spacing.xs))
+    }
+    // In the tight tier the message takes the "Available" line's place instead of adding a row.
     AnimatedContent(
         targetState = message,
         transitionSpec = { ContentTransform(fadeIn(Motion.short()), fadeOut(Motion.micro())) },
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         label = "validation",
     ) { text ->
-        Text(text ?: " ", style = MoTheme.type.bodySmall, color = messageColor)
+        when {
+            text != null -> Text(text, style = MoTheme.type.bodySmall, color = messageColor)
+            tight -> Text(state.available, style = MoTheme.numbers.small, color = MoTheme.colors.textSecondary)
+            else -> Text(" ", style = MoTheme.type.bodySmall)
+        }
     }
     Spacer(Modifier.height(Spacing.sm))
     PercentageSelector(

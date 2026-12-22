@@ -1,6 +1,7 @@
 package com.workwithafridi.momoney.feature.auth
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.draw.clip
 import com.workwithafridi.momoney.core.designsystem.motion.entrance
 import com.workwithafridi.momoney.core.designsystem.theme.IconSize
@@ -113,16 +114,25 @@ fun SignInScreen(onSignedIn: () -> Unit) {
 
 @Composable
 fun SignInContent(state: SignInUiState, onAction: (SignInAction) -> Unit) {
+    // The action stays pinned; only the introduction scrolls, so large fonts or short
+    // screens never push "Continue" off-screen.
+    val short = LocalConfiguration.current.screenHeightDp < 700
     Column(
         Modifier
             .fillMaxSize()
             .background(MoTheme.colors.background)
             .safeDrawingPadding()
-            .verticalScroll(rememberScrollState())
             .padding(horizontal = Spacing.screen),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Spacer(Modifier.height(Spacing.huge))
+      Column(
+        Modifier
+            .weight(1f)
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally,
+      ) {
+        Spacer(Modifier.height(if (short) Spacing.xl else Spacing.huge))
         BrandMark(size = 56.dp, modifier = Modifier.entrance(0))
         Spacer(Modifier.height(Spacing.xl))
         Text(
@@ -140,7 +150,7 @@ fun SignInContent(state: SignInUiState, onAction: (SignInAction) -> Unit) {
             textAlign = TextAlign.Center,
             modifier = Modifier.entrance(1),
         )
-        Spacer(Modifier.height(Spacing.xxxl))
+        Spacer(Modifier.height(if (short) Spacing.xl else Spacing.xxxl))
 
         MoCard(Modifier.fillMaxWidth().widthIn(max = 480.dp).entrance(2)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -156,8 +166,9 @@ fun SignInContent(state: SignInUiState, onAction: (SignInAction) -> Unit) {
                 Benefit(Icons.Rounded.Lock, "No real funds, cards or exchange accounts")
             }
         }
-        Spacer(Modifier.weight(1f))
-        Spacer(Modifier.height(Spacing.xxxl))
+        Spacer(Modifier.height(Spacing.lg))
+      }
+        Spacer(Modifier.height(Spacing.md))
         MoPrimaryButton(
             text = if (state.isReturning) "Continue to demo account" else "Continue with Demo Account",
             onClick = { onAction(SignInAction.ContinueWithDemo) },
@@ -171,7 +182,7 @@ fun SignInContent(state: SignInUiState, onAction: (SignInAction) -> Unit) {
             color = MoTheme.colors.textTertiary,
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(Spacing.xl))
+        Spacer(Modifier.height(if (short) Spacing.md else Spacing.xl))
     }
 }
 
