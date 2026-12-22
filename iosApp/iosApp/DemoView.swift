@@ -28,6 +28,8 @@ struct DemoView: View {
                     .foregroundStyle(Theme.textTertiary)
             }
             .padding(20)
+            // Scenario switches roll the figures (numericText) and ease card sizes together.
+            .animation(.easeInOut(duration: 0.3), value: viewModel.scenario)
         }
         .background(Theme.background.ignoresSafeArea())
     }
@@ -35,13 +37,13 @@ struct DemoView: View {
     private var header: some View {
         HStack(spacing: 10) {
             BrandMark().frame(width: 26, height: 26)
-            Text("MoMoney").font(.title2.bold()).foregroundStyle(Theme.textPrimary)
+            Text("MoMoney").font(.title2.weight(.heavy)).foregroundStyle(Theme.textPrimary)
             Spacer()
-            Text("KMP DEMO")
-                .font(.caption2.weight(.semibold)).tracking(1)
-                .padding(.horizontal, 10).padding(.vertical, 5)
-                .background(Theme.primary.opacity(0.14), in: Capsule())
-                .foregroundStyle(Theme.primary)
+            Text("KMP demo")
+                .font(.caption.weight(.semibold))
+                .padding(.horizontal, 12).padding(.vertical, 6)
+                .background(Theme.surface, in: Capsule())
+                .foregroundStyle(Theme.textSecondary)
         }
     }
 
@@ -50,7 +52,7 @@ struct DemoView: View {
         return Card {
             Text("Total portfolio value").font(.subheadline).foregroundStyle(Theme.textSecondary)
             Text(s.totalValue)
-                .font(.system(size: 40, weight: .semibold)).monospacedDigit()
+                .font(.system(size: 40, weight: .bold)).monospacedDigit()
                 .foregroundStyle(Theme.textPrimary)
                 .contentTransition(.numericText())
             HStack(spacing: 6) {
@@ -58,8 +60,10 @@ struct DemoView: View {
                 Text("\(s.totalPnl)  \(s.totalPnlPercent)").monospacedDigit()
                 Text("all time").foregroundStyle(Theme.textTertiary)
             }
-            .font(.subheadline.weight(.medium))
+            .font(.subheadline.weight(.semibold))
             .foregroundStyle(s.isPnlNegative ? Theme.negative : Theme.positive)
+            .padding(.horizontal, 10).padding(.vertical, 6)
+            .background((s.isPnlNegative ? Theme.negative : Theme.positive).opacity(0.12), in: Capsule())
             Text("BTC marked at \(s.markPrice) · \(s.tradeCount) trades")
                 .font(.footnote).foregroundStyle(Theme.textSecondary)
         }
@@ -73,13 +77,13 @@ struct DemoView: View {
                 let btcWidth = geo.size.width * CGFloat(s.btcAllocationFraction)
                 HStack(spacing: s.btcAllocationFraction > 0 && s.btcAllocationFraction < 1 ? 3 : 0) {
                     Capsule().fill(Theme.bitcoin).frame(width: btcWidth)
-                    Capsule().fill(Theme.primary)
+                    Capsule().fill(Theme.cash)
                 }
             }
-            .frame(height: 10)
+            .frame(height: 12)
             HStack(spacing: 20) {
                 legend(color: Theme.bitcoin, label: "Bitcoin", value: s.btcAllocationLabel)
-                legend(color: Theme.primary, label: "Cash (USD)", value: s.usdAllocationLabel)
+                legend(color: Theme.cash, label: "Cash", value: s.usdAllocationLabel)
             }
         }
     }
@@ -90,7 +94,7 @@ struct DemoView: View {
             Text("Wallets").font(.headline).foregroundStyle(Theme.textPrimary)
             walletRow(symbol: "bitcoinsign.circle.fill", tint: Theme.bitcoin, name: "Bitcoin", detail: s.btcBalance, value: s.btcValue)
             Divider().overlay(Theme.divider)
-            walletRow(symbol: "dollarsign.circle.fill", tint: Theme.primary, name: "US Dollar", detail: "Virtual cash", value: s.usdBalance)
+            walletRow(symbol: "dollarsign.circle.fill", tint: Theme.textSecondary, name: "US Dollar", detail: "Virtual cash", value: s.usdBalance)
         }
     }
 
@@ -99,7 +103,7 @@ struct DemoView: View {
             Text("Recent activity").font(.headline).foregroundStyle(Theme.textPrimary)
             ForEach(Array(viewModel.summary.recentActivity.enumerated()), id: \.offset) { _, line in
                 HStack {
-                    Image(systemName: line.isBuy ? "arrow.down" : "arrow.up")
+                    Image(systemName: line.isBuy ? "arrow.down.left" : "arrow.up.right")
                         .foregroundStyle(line.isBuy ? Theme.positive : Theme.negative)
                         .frame(width: 32, height: 32)
                         .background((line.isBuy ? Theme.positive : Theme.negative).opacity(0.14), in: Circle())
@@ -137,19 +141,37 @@ struct DemoView: View {
     }
 }
 
-/// "Midnight Terminal" tokens mirrored from the Android design system.
+/// "MoMoney Studio" tokens mirrored from the Android design system (Color.kt). Each token
+/// adapts to light/dark; green/red text variants meet WCAG AA on the canvas and cards.
 enum Theme {
-    static let background = Color(red: 0x0B / 255, green: 0x0F / 255, blue: 0x14 / 255)
-    static let surface = Color(red: 0x15 / 255, green: 0x1C / 255, blue: 0x25 / 255)
-    static let primary = Color(red: 0x64 / 255, green: 0xE6 / 255, blue: 0xB0 / 255)
-    static let positive = primary
-    static let negative = Color(red: 0xF0 / 255, green: 0x70 / 255, blue: 0x7D / 255)
-    static let warning = Color(red: 0xF6 / 255, green: 0xBF / 255, blue: 0x61 / 255)
-    static let textPrimary = Color(red: 0xE6 / 255, green: 0xED / 255, blue: 0xF5 / 255)
-    static let textSecondary = Color(red: 0xA6 / 255, green: 0xB2 / 255, blue: 0xC1 / 255)
-    static let textTertiary = Color(red: 0x6F / 255, green: 0x7C / 255, blue: 0x8C / 255)
-    static let divider = Color(red: 0x29 / 255, green: 0x35 / 255, blue: 0x42 / 255)
-    static let bitcoin = Color(red: 0xF7 / 255, green: 0xA9 / 255, blue: 0x3B / 255)
+    static let background = adaptive(0xF3F4F2, 0x101110)
+    static let surface = adaptive(0xFFFFFF, 0x1C1E1C)
+    static let surfaceElevated = adaptive(0xEDEEEB, 0x252825)
+    static let primary = adaptive(0x161616, 0xF2F4F1)
+    static let onPrimary = adaptive(0xFFFFFF, 0x101110)
+    static let positive = adaptive(0x1A7F45, 0x70D991)
+    static let positiveAccent = adaptive(0x55C878, 0x70D991)
+    static let negative = adaptive(0xC23B34, 0xF08A82)
+    static let warning = adaptive(0x946200, 0xE8B04F)
+    static let textPrimary = adaptive(0x161616, 0xF2F4F1)
+    static let textSecondary = adaptive(0x5D615C, 0xA9ADA8)
+    static let textTertiary = adaptive(0x6B6F6A, 0x878B86)
+    static let divider = adaptive(0xE8E9E6, 0x2A2D2A)
+    static let bitcoin = adaptive(0xF5A524, 0xF5A524)
+    static let cash = adaptive(0x8FA39A, 0x7F948B)
+
+    private static func adaptive(_ light: UInt32, _ dark: UInt32) -> Color {
+        Color(UIColor { $0.userInterfaceStyle == .dark ? rgb(dark) : rgb(light) })
+    }
+
+    private static func rgb(_ hex: UInt32) -> UIColor {
+        UIColor(
+            red: CGFloat((hex >> 16) & 0xFF) / 255,
+            green: CGFloat((hex >> 8) & 0xFF) / 255,
+            blue: CGFloat(hex & 0xFF) / 255,
+            alpha: 1
+        )
+    }
 }
 
 private struct Card<Content: View>: View {
@@ -157,8 +179,8 @@ private struct Card<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) { content }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(16)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .padding(20)
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 }
 
@@ -171,7 +193,7 @@ private struct BrandMark: View {
             let bodies: [(CGFloat, CGFloat)] = [(0.18, 0.92), (0.34, 0.70), (0.08, 0.92)]
             ForEach(0..<3, id: \.self) { i in
                 RoundedRectangle(cornerRadius: barW * 0.32)
-                    .fill(Theme.primary)
+                    .fill(i == 1 ? Theme.positiveAccent : Theme.primary)
                     .frame(width: barW, height: h * (bodies[i].1 - bodies[i].0))
                     .position(x: CGFloat(i) * (barW + gap) + barW / 2, y: h * (bodies[i].0 + bodies[i].1) / 2)
             }
@@ -180,6 +202,10 @@ private struct BrandMark: View {
     }
 }
 
-#Preview {
+#Preview("Light") {
+    DemoView().preferredColorScheme(.light)
+}
+
+#Preview("Dark") {
     DemoView().preferredColorScheme(.dark)
 }
