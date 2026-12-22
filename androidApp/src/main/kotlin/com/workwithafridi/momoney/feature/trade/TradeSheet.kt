@@ -1,12 +1,39 @@
 package com.workwithafridi.momoney.feature.trade
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathMeasure
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Dp
+import com.workwithafridi.momoney.core.designsystem.component.IconBadge
+import com.workwithafridi.momoney.core.designsystem.component.MoIconButton
+import com.workwithafridi.momoney.core.designsystem.motion.RollingText
+import com.workwithafridi.momoney.core.designsystem.motion.entrance
+import com.workwithafridi.momoney.core.designsystem.theme.IconSize
+import com.workwithafridi.momoney.core.designsystem.theme.Palette
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -29,7 +56,6 @@ import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -38,7 +64,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -51,7 +76,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.workwithafridi.momoney.core.designsystem.component.ConnectionIndicator
-import com.workwithafridi.momoney.core.designsystem.component.IconBadge
 import com.workwithafridi.momoney.core.designsystem.component.KeyValueRow
 import com.workwithafridi.momoney.core.designsystem.component.MoBottomSheet
 import com.workwithafridi.momoney.core.designsystem.component.MoButtonTone
@@ -110,10 +134,11 @@ fun TradeSheetHost(viewModel: TradeViewModel, onViewReceipt: (String) -> Unit) {
 
 @Composable
 fun TradeSheetContent(state: TradeUiState, onAction: (TradeAction) -> Unit, onViewReceipt: (String) -> Unit) {
+    val reduced = Motion.reduced
     AnimatedContent(
         targetState = state.step,
         contentKey = { it::class },
-        transitionSpec = { fadeIn(Motion.medium()) togetherWith fadeOut(Motion.short()) },
+        transitionSpec = { stepTransform(initialState, targetState, reduced) },
         label = "tradeStep",
     ) { step ->
         Column(
@@ -134,9 +159,35 @@ fun TradeSheetContent(state: TradeUiState, onAction: (TradeAction) -> Unit, onVi
     }
 }
 
+/** Steps move forward to the left and back to the right; results rise in. Crossfade only under reduced motion. */
+private fun stepTransform(from: TradeStep, to: TradeStep, reduced: Boolean): ContentTransform {
+    if (reduced) return ContentTransform(fadeIn(tween(Motion.MICRO)), fadeOut(tween(Motion.MICRO)))
+    val forward = to.order() > from.order()
+    val enter = when (to) {
+        is TradeStep.Success, is TradeStep.Failure ->
+            fadeIn(Motion.medium()) + scaleIn(Motion.medium(), initialScale = 0.97f)
+        TradeStep.Processing -> fadeIn(Motion.short())
+        else -> fadeIn(Motion.medium()) + slideInHorizontally(Motion.medium()) { w -> if (forward) w / 6 else -w / 6 }
+    }
+    val exit = when (from) {
+        TradeStep.Edit, TradeStep.Review ->
+            fadeOut(Motion.micro()) + slideOutHorizontally(Motion.exit()) { w -> if (forward) -w / 10 else w / 10 }
+        else -> fadeOut(Motion.micro())
+    }
+    return ContentTransform(enter, exit, sizeTransform = SizeTransform(clip = false) { _, _ -> tween(Motion.MEDIUM, easing = Motion.Standard) })
+}
+
+private fun TradeStep.order(): Int = when (this) {
+    TradeStep.Edit -> 0
+    TradeStep.Review -> 1
+    TradeStep.Processing -> 2
+    is TradeStep.Success, is TradeStep.Failure -> 3
+}
+
 @Composable
 private fun EditStep(state: TradeUiState, onAction: (TradeAction) -> Unit) {
     val isBuy = state.side == TradeSide.BUY
+    val reduced = Motion.reduced
     Row(verticalAlignment = Alignment.CenterVertically) {
         SegmentedSelector(
             options = TradeSide.entries,
@@ -146,15 +197,21 @@ private fun EditStep(state: TradeUiState, onAction: (TradeAction) -> Unit) {
             modifier = Modifier.weight(1f),
             fillWidth = true,
         )
-        IconButton(onClick = { onAction(TradeAction.Dismiss) }) {
-            Icon(Icons.Rounded.Close, contentDescription = "Close", tint = MoTheme.colors.textSecondary)
-        }
+        Spacer(Modifier.width(Spacing.sm))
+        MoIconButton(
+            icon = Icons.Rounded.Close,
+            contentDescription = "Close",
+            onClick = { onAction(TradeAction.Dismiss) },
+            container = MoTheme.colors.surfaceElevated,
+            tint = MoTheme.colors.textSecondary,
+            size = 40.dp,
+        )
     }
     Spacer(Modifier.height(Spacing.sm))
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("BTC/USD", style = MoTheme.type.labelMedium, color = MoTheme.colors.textSecondary)
         Spacer(Modifier.width(Spacing.sm))
-        Text(state.price ?: "—", style = MoTheme.numbers.small, color = MoTheme.colors.textPrimary)
+        RollingText(state.price ?: "—", style = MoTheme.numbers.small, color = MoTheme.colors.textPrimary)
         Spacer(Modifier.weight(1f))
         state.connection?.let { ConnectionIndicator(it.label, it.tone, it.pulsing) }
     }
@@ -173,26 +230,60 @@ private fun EditStep(state: TradeUiState, onAction: (TradeAction) -> Unit) {
             color = MoTheme.colors.textTertiary,
         )
         Spacer(Modifier.height(Spacing.xs))
-        Text(
-            state.displayAmount,
-            style = MoTheme.numbers.hero.copy(fontSize = if (state.displayAmount.length > 12 || LocalConfiguration.current.screenHeightDp < 680) 32.sp else 40.sp),
-            color = if (state.input.isEmpty()) MoTheme.colors.textTertiary else MoTheme.colors.textPrimary,
-            maxLines = 1,
-            textAlign = TextAlign.Center,
+        val amountColor by animateColorAsState(
+            if (state.input.isEmpty()) MoTheme.colors.textTertiary else MoTheme.colors.textPrimary,
+            Motion.micro(),
+            label = "amountColor",
         )
+        val amountSize by animateFloatAsState(
+            if (state.displayAmount.length > 12 || LocalConfiguration.current.screenHeightDp < 680) 32f else 40f,
+            Motion.short(),
+            label = "amountSize",
+        )
+        // Typing lifts the new figure in from below; deleting drops it — a micro cue, never blocking input.
+        AnimatedContent(
+            targetState = state.displayAmount,
+            transitionSpec = {
+                if (reduced) ContentTransform(EnterTransition.None, ExitTransition.None)
+                else {
+                    val up = targetState.length >= initialState.length
+                    ContentTransform(
+                        fadeIn(tween(Motion.MICRO)) + slideInVertically(tween(Motion.MICRO + 30, easing = Motion.Emphasized)) { h -> if (up) h / 5 else -h / 5 },
+                        fadeOut(tween(Motion.MICRO / 2)),
+                        sizeTransform = SizeTransform(clip = false),
+                    )
+                }
+            },
+            label = "amount",
+        ) { amount ->
+            Text(
+                amount,
+                style = MoTheme.numbers.hero.copy(fontSize = amountSize.sp),
+                color = amountColor,
+                maxLines = 1,
+                textAlign = TextAlign.Center,
+            )
+        }
         Spacer(Modifier.height(Spacing.sm))
         Row(
             Modifier
                 .clip(Radius.pill)
                 .background(MoTheme.colors.surfaceElevated)
                 .clickable(role = Role.Button, onClickLabel = "Switch input currency") { onAction(TradeAction.ToggleUnit) }
-                .heightIn(min = 36.dp)
+                .heightIn(min = 40.dp)
                 .padding(horizontal = Spacing.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Rounded.SwapVert, contentDescription = null, tint = MoTheme.colors.primary, modifier = Modifier.size(16.dp))
+            val swapTurn by animateFloatAsState(if (state.unit == AmountUnit.USD) 0f else 180f, Motion.short(), label = "swapTurn")
+            Icon(
+                Icons.Rounded.SwapVert,
+                contentDescription = null,
+                tint = MoTheme.colors.textPrimary,
+                modifier = Modifier.size(IconSize.sm - 2.dp).graphicsLayer { rotationZ = swapTurn },
+            )
             Spacer(Modifier.width(Spacing.xs))
-            Text(
+            // The live estimate rolls only the digits that change as the price ticks or input grows.
+            RollingText(
                 state.conversion ?: if (state.unit == AmountUnit.USD) "Enter in BTC" else "Enter in USD",
                 style = MoTheme.numbers.small,
                 color = MoTheme.colors.textSecondary,
@@ -205,12 +296,15 @@ private fun EditStep(state: TradeUiState, onAction: (TradeAction) -> Unit) {
     }
     Spacer(Modifier.height(Spacing.xs))
     val message = state.marketBlockedMessage ?: state.validationMessage
-    Text(
-        message ?: " ",
-        style = MoTheme.type.bodySmall,
-        color = if (state.marketBlockedMessage != null) MoTheme.colors.warning else MoTheme.colors.negative,
+    val messageColor = if (state.marketBlockedMessage != null) MoTheme.colors.warning else MoTheme.colors.negative
+    AnimatedContent(
+        targetState = message,
+        transitionSpec = { ContentTransform(fadeIn(Motion.short()), fadeOut(Motion.micro())) },
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-    )
+        label = "validation",
+    ) { text ->
+        Text(text ?: " ", style = MoTheme.type.bodySmall, color = messageColor)
+    }
     Spacer(Modifier.height(Spacing.sm))
     PercentageSelector(
         options = TradeViewModel.PERCENTAGES.map { it.first },
@@ -237,7 +331,7 @@ private fun EditStep(state: TradeUiState, onAction: (TradeAction) -> Unit) {
         },
         onClick = { onAction(TradeAction.Submit) },
         enabled = state.canSubmit,
-        tone = if (isBuy) MoButtonTone.Positive else MoButtonTone.Negative,
+        tone = MoButtonTone.Primary,
         modifier = Modifier.fillMaxWidth(),
     )
 }
@@ -248,7 +342,7 @@ private fun ReviewStep(state: TradeUiState, onAction: (TradeAction) -> Unit) {
     Text(if (isBuy) "Confirm buy" else "Confirm sell", style = MoTheme.type.titleLarge, color = MoTheme.colors.textPrimary, modifier = Modifier.padding(top = Spacing.sm))
     Text("Review your simulated market order", style = MoTheme.type.bodySmall, color = MoTheme.colors.textSecondary)
     Spacer(Modifier.height(Spacing.lg))
-    MoCard(elevated = true) {
+    MoCard(elevated = true, modifier = Modifier.entrance(0)) {
         state.reviewRows.forEachIndexed { i, (label, value) ->
             if (i == 4) MoDivider(Modifier.padding(vertical = Spacing.xs))
             KeyValueRow(label, value, emphasize = i == 3)
@@ -270,7 +364,7 @@ private fun ReviewStep(state: TradeUiState, onAction: (TradeAction) -> Unit) {
         MoPrimaryButton(
             text = if (isBuy) "Confirm buy" else "Confirm sell",
             onClick = { onAction(TradeAction.Confirm) },
-            tone = if (isBuy) MoButtonTone.Positive else MoButtonTone.Negative,
+            tone = MoButtonTone.Primary,
             enabled = state.marketBlockedMessage == null,
             modifier = Modifier.weight(1.6f),
         )
@@ -286,7 +380,13 @@ private fun ProcessingStep(state: TradeUiState) {
             .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Assertive },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        CircularProgressIndicator(color = MoTheme.colors.primary, strokeWidth = 3.dp, modifier = Modifier.size(48.dp))
+        CircularProgressIndicator(
+            color = MoTheme.colors.primary,
+            trackColor = MoTheme.colors.surfaceHighlight,
+            strokeWidth = 4.dp,
+            strokeCap = StrokeCap.Round,
+            modifier = Modifier.size(52.dp),
+        )
         Spacer(Modifier.height(Spacing.xl))
         Text("Executing order…", style = MoTheme.type.titleMedium, color = MoTheme.colors.textPrimary)
         Spacer(Modifier.height(Spacing.xs))
@@ -302,8 +402,6 @@ private fun TradeUiState.isSimulatedLabel() = connection?.label?.startsWith("Dem
 
 @Composable
 private fun SuccessStep(receipt: ReceiptUi, onDone: () -> Unit, onViewReceipt: (String) -> Unit) {
-    val scale = remember { Animatable(0.6f) }
-    LaunchedEffect(Unit) { scale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)) }
     Column(
         Modifier
             .fillMaxWidth()
@@ -314,15 +412,20 @@ private fun SuccessStep(receipt: ReceiptUi, onDone: () -> Unit, onViewReceipt: (
             },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        IconBadge(Icons.Rounded.Check, tint = MoTheme.colors.onPrimary, background = MoTheme.colors.positive, size = 64.dp, modifier = Modifier.scale(scale.value))
+        SuccessMark()
         Spacer(Modifier.height(Spacing.lg))
-        Text("Order filled", style = MoTheme.type.titleLarge, color = MoTheme.colors.textPrimary)
+        Text("Order filled", style = MoTheme.type.titleLarge, color = MoTheme.colors.textPrimary, modifier = Modifier.entrance(1))
         Spacer(Modifier.height(Spacing.xs))
-        Text(receipt.headline, style = MoTheme.numbers.medium, color = if (receipt.isBuy) MoTheme.colors.positive else MoTheme.colors.textPrimary)
-        Text(receipt.total, style = MoTheme.numbers.body, color = MoTheme.colors.textSecondary)
+        Text(
+            receipt.headline,
+            style = MoTheme.numbers.medium,
+            color = if (receipt.isBuy) MoTheme.colors.positive else MoTheme.colors.textPrimary,
+            modifier = Modifier.entrance(2),
+        )
+        Text(receipt.total, style = MoTheme.numbers.body, color = MoTheme.colors.textSecondary, modifier = Modifier.entrance(2))
     }
     Spacer(Modifier.height(Spacing.xl))
-    MoCard(elevated = true) {
+    MoCard(elevated = true, modifier = Modifier.entrance(3)) {
         receipt.rows.forEach { (label, value) -> KeyValueRow(label, value) }
     }
     Spacer(Modifier.height(Spacing.sm))
@@ -331,6 +434,41 @@ private fun SuccessStep(receipt: ReceiptUi, onDone: () -> Unit, onViewReceipt: (
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
         MoSecondaryButton("View receipt", onClick = { onViewReceipt(receipt.tradeId) }, modifier = Modifier.weight(1f))
         MoPrimaryButton("Done", onClick = onDone, modifier = Modifier.weight(1f))
+    }
+}
+
+/**
+ * Success mark: a soft green disc settles in, then the check draws itself. Purely decorative —
+ * the receipt below is already rendered and actionable while it plays.
+ */
+@Composable
+private fun SuccessMark(size: Dp = 68.dp) {
+    val reduced = Motion.reduced
+    val disc = remember { Animatable(if (reduced) 1f else 0.6f) }
+    val stroke = remember { Animatable(if (reduced) 1f else 0f) }
+    LaunchedEffect(Unit) {
+        if (reduced) return@LaunchedEffect
+        launch { disc.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow)) }
+        delay(Motion.MICRO.toLong())
+        stroke.animateTo(1f, tween(Motion.MEDIUM, easing = Motion.Emphasized))
+    }
+    val fill = MoTheme.colors.positiveAccent
+    val ink = Palette.Ink
+    Canvas(Modifier.size(size).clearAndSetSemantics { }) {
+        val s = disc.value
+        drawCircle(fill.copy(alpha = 0.18f), radius = this.size.minDimension / 2f * s)
+        drawCircle(fill, radius = this.size.minDimension / 2f * 0.72f * s)
+        val w = this.size.width
+        val h = this.size.height
+        val path = Path().apply {
+            moveTo(w * 0.36f, h * 0.51f)
+            lineTo(w * 0.46f, h * 0.61f)
+            lineTo(w * 0.65f, h * 0.41f)
+        }
+        val measure = PathMeasure().apply { setPath(path, false) }
+        val partial = Path()
+        measure.getSegment(0f, measure.length * stroke.value, partial, true)
+        drawPath(partial, ink, style = Stroke(width = 3.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }
 
@@ -343,7 +481,7 @@ private fun FailureStep(step: TradeStep.Failure, onAction: (TradeAction) -> Unit
             .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Assertive },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        IconBadge(Icons.Rounded.ErrorOutline, tint = MoTheme.colors.negative, background = MoTheme.colors.negativeMuted, size = 64.dp)
+        IconBadge(Icons.Rounded.ErrorOutline, tint = MoTheme.colors.negative, background = MoTheme.colors.negativeMuted, size = 64.dp, modifier = Modifier.entrance(0))
         Spacer(Modifier.height(Spacing.lg))
         Text(step.title, style = MoTheme.type.titleLarge, color = MoTheme.colors.textPrimary)
         Spacer(Modifier.height(Spacing.xs))
@@ -357,7 +495,7 @@ private fun FailureStep(step: TradeStep.Failure, onAction: (TradeAction) -> Unit
     }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF151C25, heightDp = 820)
+@Preview(showBackground = true, backgroundColor = 0xFF1C1E1C, heightDp = 820)
 @Composable
 private fun TradeSheetEditPreview() = MoMoneyTheme(darkTheme = true) {
     Box(Modifier.background(MoTheme.colors.surface)) {
