@@ -1,5 +1,12 @@
 package com.workwithafridi.momoney.feature.onboarding
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.ui.graphics.graphicsLayer
+import com.workwithafridi.momoney.core.designsystem.theme.Motion
+import kotlin.math.abs
+
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Canvas
@@ -103,6 +110,7 @@ fun OnboardingContent(onFinish: () -> Unit) {
     val pagerState = rememberPagerState { pages.size }
     val scope = rememberCoroutineScope()
     val isLast = pagerState.currentPage == pages.lastIndex
+    val reduced = Motion.reduced
     Column(
         Modifier
             .fillMaxSize()
@@ -116,10 +124,14 @@ fun OnboardingContent(onFinish: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Wordmark(Modifier.weight(1f))
-            if (!isLast) MoTextButton("Skip", onFinish, color = MoTheme.colors.textSecondary)
+            AnimatedVisibility(!isLast, enter = fadeIn(Motion.short()), exit = fadeOut(Motion.micro())) {
+                MoTextButton("Skip", onFinish, color = MoTheme.colors.textSecondary)
+            }
         }
         HorizontalPager(state = pagerState, modifier = Modifier.weight(1f)) { index ->
             val page = pages[index]
+            // Offset of this page from the settled position, read in the draw phase only.
+            val offset = { (pagerState.currentPage - index) + pagerState.currentPageOffsetFraction }
             Column(
                 Modifier
                     .fillMaxSize()
@@ -127,7 +139,20 @@ fun OnboardingContent(onFinish: () -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                OnboardingIllustration(index, page.icon)
+                OnboardingIllustration(
+                    index,
+                    page.icon,
+                    Modifier.graphicsLayer {
+                        if (reduced) return@graphicsLayer
+                        val o = offset().coerceIn(-1f, 1f)
+                        // Parallax: the illustration trails the text and settles with a slight scale.
+                        translationX = o * size.width * 0.35f
+                        val s = 1f - 0.12f * abs(o)
+                        scaleX = s
+                        scaleY = s
+                        alpha = 1f - 0.5f * abs(o)
+                    },
+                )
                 Spacer(Modifier.height(Spacing.xxxl))
                 Text(
                     page.title,
@@ -162,18 +187,23 @@ fun OnboardingContent(onFinish: () -> Unit) {
     }
 }
 
+/** A white module holding the page's mark, over soft canvas rings unique per page. */
 @Composable
-private fun OnboardingIllustration(index: Int, icon: ImageVector) {
+private fun OnboardingIllustration(index: Int, icon: ImageVector, modifier: Modifier = Modifier) {
     val colors = MoTheme.colors
-    Box(Modifier.size(220.dp), contentAlignment = Alignment.Center) {
+    Box(modifier.size(220.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
-            // Concentric rings echoing a radar/market pulse, unique per page by ring count.
             val rings = 3 + index
             for (i in 1..rings) {
-                drawCircle(colors.primary.copy(alpha = 0.05f + 0.025f * (rings - i)), radius = size.minDimension / 2f * i / rings)
+                drawCircle(colors.primary.copy(alpha = 0.035f + 0.02f * (rings - i)), radius = size.minDimension / 2f * i / rings)
             }
         }
-        IconBadge(icon, tint = colors.onPrimary, background = colors.primary, size = 88.dp)
+        Box(
+            Modifier.size(120.dp).clip(Radius.xl).background(colors.surface),
+            contentAlignment = Alignment.Center,
+        ) {
+            IconBadge(icon, tint = colors.onPrimary, background = colors.primary, size = 72.dp)
+        }
     }
 }
 
@@ -184,8 +214,8 @@ private fun PageIndicator(current: Int, count: Int, modifier: Modifier = Modifie
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         repeat(count) { i ->
-            val width by animateDpAsState(if (i == current) 24.dp else 8.dp, label = "dotWidth")
-            val color by animateColorAsState(if (i == current) MoTheme.colors.primary else MoTheme.colors.outline, label = "dotColor")
+            val width by animateDpAsState(if (i == current) 24.dp else 8.dp, Motion.settle(), label = "dotWidth")
+            val color by animateColorAsState(if (i == current) MoTheme.colors.primary else MoTheme.colors.outline, Motion.short(), label = "dotColor")
             Box(
                 Modifier
                     .height(8.dp)
@@ -197,6 +227,6 @@ private fun PageIndicator(current: Int, count: Int, modifier: Modifier = Modifie
     }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF0B0F14)
+@Preview(showBackground = true, backgroundColor = 0xFF101110)
 @Composable
 private fun OnboardingPreview() = MoMoneyTheme(darkTheme = true) { OnboardingContent(onFinish = {}) }

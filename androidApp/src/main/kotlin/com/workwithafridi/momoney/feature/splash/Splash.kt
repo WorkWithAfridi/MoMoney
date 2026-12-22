@@ -1,6 +1,8 @@
 package com.workwithafridi.momoney.feature.splash
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -17,12 +19,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.workwithafridi.momoney.core.designsystem.component.BrandMark
@@ -70,8 +68,17 @@ fun SplashScreen(onFinished: (SplashDestination) -> Unit) {
 @Composable
 fun SplashContent() {
     val colors = MoTheme.colors
-    val progress = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { progress.animateTo(1f, tween(Motion.LONG + 200, easing = Motion.Emphasized)) }
+    // Brand moment: the mark settles in, then the name rises. Routing never waits on it —
+    // the ViewModel decides when to leave, and reduced motion shows the final frame at once.
+    val reduced = Motion.reduced
+    val mark = remember { Animatable(if (reduced) 1f else 0f) }
+    val progress = remember { Animatable(if (reduced) 1f else 0f) }
+    LaunchedEffect(Unit) {
+        if (reduced) return@LaunchedEffect
+        launch { mark.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessLow)) }
+        delay(Motion.MICRO.toLong())
+        progress.animateTo(1f, tween(Motion.LONG, easing = Motion.Emphasized))
+    }
     Box(
         Modifier
             .fillMaxSize()
@@ -81,12 +88,22 @@ fun SplashContent() {
             Modifier.align(Alignment.Center),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            BrandMark(size = 72.dp, color = colors.primary)
+            BrandMark(
+                size = 72.dp,
+                color = colors.primary,
+                modifier = Modifier.graphicsLayer {
+                    val m = mark.value
+                    scaleX = 0.82f + 0.18f * m
+                    scaleY = 0.82f + 0.18f * m
+                    alpha = (m * 1.6f).coerceAtMost(1f)
+                },
+            )
             Spacer(Modifier.height(Spacing.xl))
             Column(
-                Modifier
-                    .alpha(progress.value)
-                    .graphicsLayer { translationY = (1f - progress.value) * 24f },
+                Modifier.graphicsLayer {
+                    alpha = progress.value
+                    translationY = (1f - progress.value) * 16.dp.toPx()
+                },
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(Spacing.xs),
             ) {
@@ -102,7 +119,7 @@ fun SplashContent() {
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
                 .padding(bottom = Spacing.xxxl)
-                .alpha(progress.value),
+                .graphicsLayer { alpha = progress.value },
         )
     }
 }

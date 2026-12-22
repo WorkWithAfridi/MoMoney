@@ -1,5 +1,11 @@
 package com.workwithafridi.momoney.feature.auth
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.draw.clip
+import com.workwithafridi.momoney.core.designsystem.motion.entrance
+import com.workwithafridi.momoney.core.designsystem.theme.IconSize
+import com.workwithafridi.momoney.core.designsystem.theme.Radius
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -117,13 +123,14 @@ fun SignInContent(state: SignInUiState, onAction: (SignInAction) -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Spacer(Modifier.height(Spacing.huge))
-        BrandMark(size = 56.dp)
+        BrandMark(size = 56.dp, modifier = Modifier.entrance(0))
         Spacer(Modifier.height(Spacing.xl))
         Text(
             if (state.isReturning) "Welcome back" else "Welcome to MoMoney",
             style = MoTheme.type.headlineMedium,
             color = MoTheme.colors.textPrimary,
             textAlign = TextAlign.Center,
+            modifier = Modifier.entrance(1),
         )
         Spacer(Modifier.height(Spacing.sm))
         Text(
@@ -131,13 +138,14 @@ fun SignInContent(state: SignInUiState, onAction: (SignInAction) -> Unit) {
             style = MoTheme.type.bodyLarge,
             color = MoTheme.colors.textSecondary,
             textAlign = TextAlign.Center,
+            modifier = Modifier.entrance(1),
         )
         Spacer(Modifier.height(Spacing.xxxl))
 
-        MoCard(Modifier.fillMaxWidth().widthIn(max = 480.dp), elevated = true) {
+        MoCard(Modifier.fillMaxWidth().widthIn(max = 480.dp).entrance(2)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Demo account", style = MoTheme.type.titleMedium, color = MoTheme.colors.textPrimary, modifier = Modifier.weight(1f))
-                MoTag("Local only", MoTheme.colors.primary, MoTheme.colors.primaryMuted)
+                MoTag("Local only", MoTheme.colors.textSecondary, MoTheme.colors.surfaceElevated)
             }
             Spacer(Modifier.height(Spacing.xs))
             Text(state.balanceSummary, style = MoTheme.numbers.body, color = MoTheme.colors.textSecondary)
@@ -170,7 +178,12 @@ fun SignInContent(state: SignInUiState, onAction: (SignInAction) -> Unit) {
 @Composable
 private fun Benefit(icon: ImageVector, text: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, contentDescription = null, tint = MoTheme.colors.primary, modifier = Modifier.size(20.dp))
+        Box(
+            Modifier.size(36.dp).clip(Radius.sm).background(MoTheme.colors.surfaceElevated),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = null, tint = MoTheme.colors.textPrimary, modifier = Modifier.size(IconSize.sm))
+        }
         Spacer(Modifier.width(Spacing.md))
         Text(text, style = MoTheme.type.bodyMedium, color = MoTheme.colors.textPrimary)
     }
@@ -182,7 +195,7 @@ private fun SignInPreviewLight() = MoMoneyTheme(darkTheme = false) {
     SignInContent(SignInUiState(balanceSummary = "\$10,000.00 · 0.0000 BTC"), {})
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF0B0F14)
+@Preview(showBackground = true, backgroundColor = 0xFF101110)
 @Composable
 private fun SignInPreviewDark() = MoMoneyTheme(darkTheme = true) {
     SignInContent(SignInUiState(isReturning = true, balanceSummary = "\$8,412.20 · 0.0432 BTC"), {})
