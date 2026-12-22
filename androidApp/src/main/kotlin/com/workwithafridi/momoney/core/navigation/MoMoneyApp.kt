@@ -1,11 +1,11 @@
 package com.workwithafridi.momoney.core.navigation
 
-import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
@@ -62,6 +62,8 @@ fun MoMoneyApp() {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
     val showBottomBar = TopLevelDestination.entries.any { destination.isRoute(it.route) }
+    val reduced = Motion.reduced
+    val transitions = remember(reduced) { NavTransitions(reduced) }
 
     CompositionLocalProvider(LocalSnackbarHostState provides snackbarHostState) {
         Scaffold(
@@ -71,8 +73,8 @@ fun MoMoneyApp() {
             bottomBar = {
                 AnimatedVisibility(
                     visible = showBottomBar,
-                    enter = slideInVertically(tween(Motion.MEDIUM)) { it } + fadeIn(),
-                    exit = slideOutVertically(tween(Motion.SHORT)) { it } + fadeOut(),
+                    enter = slideInVertically(tween(Motion.MEDIUM, easing = Motion.Emphasized)) { it } + fadeIn(tween(Motion.SHORT)),
+                    exit = slideOutVertically(tween(Motion.SHORT, easing = Motion.Exit)) { it } + fadeOut(tween(Motion.MICRO)),
                 ) {
                     MoBottomBar(destination) { navController.navigateToTab(it.route) }
                 }
@@ -84,8 +86,8 @@ fun MoMoneyApp() {
                 modifier = Modifier
                     .padding(padding)
                     .consumeWindowInsets(padding),
-                enterTransition = { fadeIn(tween(Motion.MEDIUM)) },
-                exitTransition = { fadeOut(tween(Motion.SHORT)) },
+                enterTransition = { transitions.flowEnter },
+                exitTransition = { transitions.flowExit },
             ) {
                 composable<SplashRoute> {
                     SplashScreen(onFinished = { target ->
@@ -108,7 +110,7 @@ fun MoMoneyApp() {
                     })
                 }
                 navigation<MainGraph>(startDestination = MarketRoute) {
-                    composable<MarketRoute>(enterTransition = tabEnter, exitTransition = tabExit) {
+                    composable<MarketRoute>(enterTransition = { transitions.tabEnter }, exitTransition = { transitions.tabExit }) {
                         MarketScreen(
                             onExpandChart = { navController.navigate(ExpandedChartRoute(it.label)) },
                             onOpenDiagnostics = { navController.navigate(DiagnosticsRoute) },
@@ -116,7 +118,7 @@ fun MoMoneyApp() {
                             onOpenPortfolio = { navController.navigateToTab(PortfolioRoute) },
                         )
                     }
-                    composable<PortfolioRoute>(enterTransition = tabEnter, exitTransition = tabExit) {
+                    composable<PortfolioRoute>(enterTransition = { transitions.tabEnter }, exitTransition = { transitions.tabExit }) {
                         PortfolioScreen(
                             onOpenAsset = { navController.navigate(AssetDetailRoute) },
                             onOpenTrade = { navController.navigate(TradeDetailRoute(it)) },
@@ -124,13 +126,13 @@ fun MoMoneyApp() {
                             onOpenDiagnostics = { navController.navigate(DiagnosticsRoute) },
                         )
                     }
-                    composable<ActivityRoute>(enterTransition = tabEnter, exitTransition = tabExit) {
+                    composable<ActivityRoute>(enterTransition = { transitions.tabEnter }, exitTransition = { transitions.tabExit }) {
                         ActivityScreen(
                             onOpenTrade = { navController.navigate(TradeDetailRoute(it)) },
                             onGoToMarket = { navController.navigateToTab(MarketRoute) },
                         )
                     }
-                    composable<ProfileRoute>(enterTransition = tabEnter, exitTransition = tabExit) {
+                    composable<ProfileRoute>(enterTransition = { transitions.tabEnter }, exitTransition = { transitions.tabExit }) {
                         ProfileScreen(
                             onOpenSettings = { navController.navigate(SettingsRoute) },
                             onOpenDiagnostics = { navController.navigate(DiagnosticsRoute) },
@@ -140,36 +142,57 @@ fun MoMoneyApp() {
                             },
                         )
                     }
-                    detail<ExpandedChartRoute> { ExpandedChartScreen(onBack = navController::popBackStack) }
-                    detail<AssetDetailRoute> {
+                    detail<ExpandedChartRoute>(transitions) { ExpandedChartScreen(onBack = navController::popBackStack) }
+                    detail<AssetDetailRoute>(transitions) {
                         AssetDetailScreen(
                             onBack = navController::popBackStack,
                             onOpenTrade = { navController.navigate(TradeDetailRoute(it)) },
                             onOpenActivity = { navController.navigateToTab(ActivityRoute) },
                         )
                     }
-                    detail<TradeDetailRoute> { TradeDetailScreen(onBack = navController::popBackStack) }
-                    detail<SettingsRoute> { SettingsScreen(onBack = navController::popBackStack) }
-                    detail<DiagnosticsRoute> { DiagnosticsScreen(onBack = navController::popBackStack) }
-                    detail<AboutRoute> { AboutScreen(onBack = navController::popBackStack) }
+                    detail<TradeDetailRoute>(transitions) { TradeDetailScreen(onBack = navController::popBackStack) }
+                    detail<SettingsRoute>(transitions) { SettingsScreen(onBack = navController::popBackStack) }
+                    detail<DiagnosticsRoute>(transitions) { DiagnosticsScreen(onBack = navController::popBackStack) }
+                    detail<AboutRoute>(transitions) { AboutScreen(onBack = navController::popBackStack) }
                 }
             }
         }
     }
 }
 
-private val tabEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = { fadeIn(tween(Motion.MEDIUM)) }
-private val tabExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = { fadeOut(tween(Motion.SHORT)) }
+/**
+ * Navigation motion. Tabs use a quick fade-through (no spatial relationship between tabs);
+ * nested screens slide in from the end on the screen tier (300 ms) and reverse on back.
+ * With reduced motion everything becomes a short crossfade.
+ */
+private class NavTransitions(private val reduced: Boolean) {
+    val flowEnter: EnterTransition = fadeIn(tween(Motion.MEDIUM))
+    val flowExit: ExitTransition = fadeOut(tween(Motion.SHORT))
+
+    val tabEnter: EnterTransition = if (reduced) fadeIn(tween(Motion.SHORT))
+    else fadeIn(tween(Motion.SHORT, delayMillis = Motion.MICRO / 2)) + scaleIn(tween(Motion.MEDIUM, easing = Motion.Emphasized), initialScale = 0.985f)
+    val tabExit: ExitTransition = fadeOut(tween(Motion.MICRO))
+
+    val detailEnter: EnterTransition = if (reduced) fadeIn(tween(Motion.SHORT))
+    else slideInHorizontally(tween(Motion.MEDIUM, easing = Motion.Emphasized)) { it / 5 } + fadeIn(tween(Motion.SHORT))
+    val detailExit: ExitTransition = if (reduced) fadeOut(tween(Motion.MICRO))
+    else slideOutHorizontally(tween(Motion.MEDIUM, easing = Motion.Emphasized)) { -it / 12 } + fadeOut(tween(Motion.SHORT))
+    val detailPopEnter: EnterTransition = if (reduced) fadeIn(tween(Motion.SHORT))
+    else slideInHorizontally(tween(Motion.MEDIUM, easing = Motion.Emphasized)) { -it / 12 } + fadeIn(tween(Motion.SHORT))
+    val detailPopExit: ExitTransition = if (reduced) fadeOut(tween(Motion.MICRO))
+    else slideOutHorizontally(tween(Motion.SHORT, easing = Motion.Exit)) { it / 5 } + fadeOut(tween(Motion.SHORT))
+}
 
 /** Nested screens slide in from the end and back out on return. */
 private inline fun <reified T : Any> androidx.navigation.NavGraphBuilder.detail(
+    transitions: NavTransitions,
     noinline content: @Composable androidx.compose.animation.AnimatedContentScope.(NavBackStackEntry) -> Unit,
 ) {
     composable<T>(
-        enterTransition = { slideInHorizontally(tween(Motion.MEDIUM, easing = Motion.Emphasized)) { it / 4 } + fadeIn(tween(Motion.MEDIUM)) },
-        exitTransition = { fadeOut(tween(Motion.SHORT)) },
-        popEnterTransition = { fadeIn(tween(Motion.MEDIUM)) },
-        popExitTransition = { slideOutHorizontally(tween(Motion.MEDIUM, easing = Motion.Emphasized)) { it / 4 } + fadeOut(tween(Motion.SHORT)) },
+        enterTransition = { transitions.detailEnter },
+        exitTransition = { transitions.detailExit },
+        popEnterTransition = { transitions.detailPopEnter },
+        popExitTransition = { transitions.detailPopExit },
         content = content,
     )
 }

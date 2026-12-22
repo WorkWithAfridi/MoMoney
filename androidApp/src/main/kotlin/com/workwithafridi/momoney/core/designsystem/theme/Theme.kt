@@ -64,11 +64,16 @@ fun ThemePreference.isDark(): Boolean = when (this) {
 }
 
 @Composable
-fun MoMoneyTheme(darkTheme: Boolean = true, content: @Composable () -> Unit) {
+fun MoMoneyTheme(
+    darkTheme: Boolean = false,
+    reducedMotion: Boolean = rememberSystemReducedMotion(),
+    content: @Composable () -> Unit,
+) {
     val colors = if (darkTheme) DarkMoMoneyColors else LightMoMoneyColors
     CompositionLocalProvider(
         LocalMoMoneyColors provides colors,
         LocalNumericTypography provides MoMoneyNumericTypography,
+        LocalReducedMotion provides reducedMotion,
     ) {
         MaterialTheme(
             colorScheme = colors.toMaterial(),

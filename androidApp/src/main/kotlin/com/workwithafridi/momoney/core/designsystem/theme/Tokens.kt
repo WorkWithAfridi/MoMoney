@@ -1,8 +1,5 @@
 package com.workwithafridi.momoney.core.designsystem.theme
 
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.FiniteAnimationSpec
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.unit.Dp
@@ -66,16 +63,3 @@ object Elevation {
 
 /** Minimum interactive size (accessibility). */
 val MinTouchTarget: Dp = 48.dp
-
-/** Restrained motion: short durations, standard emphasized easing. */
-object Motion {
-    val Emphasized = CubicBezierEasing(0.2f, 0f, 0f, 1f)
-    val Standard = CubicBezierEasing(0.2f, 0f, 0.2f, 1f)
-    const val SHORT = 150
-    const val MEDIUM = 260
-    const val LONG = 420
-
-    fun <T> short(): FiniteAnimationSpec<T> = tween(SHORT, easing = Standard)
-    fun <T> medium(): FiniteAnimationSpec<T> = tween(MEDIUM, easing = Emphasized)
-    fun <T> long(): FiniteAnimationSpec<T> = tween(LONG, easing = Emphasized)
-}
