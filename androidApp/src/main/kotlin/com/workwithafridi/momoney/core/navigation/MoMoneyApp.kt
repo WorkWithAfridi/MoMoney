@@ -14,7 +14,14 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontWeight
+import com.workwithafridi.momoney.core.designsystem.theme.Border
+import com.workwithafridi.momoney.core.designsystem.theme.Elevation
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -211,22 +218,42 @@ private fun NavDestination?.isRoute(route: Any): Boolean =
 
 @Composable
 private fun MoBottomBar(destination: NavDestination?, onSelect: (TopLevelDestination) -> Unit) {
-    NavigationBar(containerColor = MoTheme.colors.surface, tonalElevation = androidx.compose.ui.unit.Dp(0f)) {
-        TopLevelDestination.entries.forEach { item ->
-            val selected = destination.isRoute(item.route)
-            NavigationBarItem(
-                selected = selected,
-                onClick = { onSelect(item) },
-                icon = { Icon(if (selected) item.selectedIcon else item.icon, contentDescription = null) },
-                label = { Text(item.label, style = MoTheme.type.labelMedium) },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = MoTheme.colors.primary,
-                    selectedTextColor = MoTheme.colors.textPrimary,
-                    indicatorColor = MoTheme.colors.primaryMuted,
-                    unselectedIconColor = MoTheme.colors.textTertiary,
-                    unselectedTextColor = MoTheme.colors.textTertiary,
-                ),
-            )
+    Column {
+        HorizontalDivider(thickness = Border.hairline, color = MoTheme.colors.divider)
+        NavigationBar(containerColor = MoTheme.colors.surface, tonalElevation = Elevation.none) {
+            TopLevelDestination.entries.forEach { item ->
+                val selected = destination.isRoute(item.route)
+                // Selection: Material slides the indicator pill; the icon adds a small settle-pop.
+                val pop by animateFloatAsState(
+                    if (selected && !Motion.reduced) 1f else 0.92f,
+                    Motion.press(),
+                    label = "navPop",
+                )
+                NavigationBarItem(
+                    selected = selected,
+                    onClick = { onSelect(item) },
+                    icon = {
+                        Icon(
+                            if (selected) item.selectedIcon else item.icon,
+                            contentDescription = null,
+                            modifier = Modifier.graphicsLayer { scaleX = pop; scaleY = pop },
+                        )
+                    },
+                    label = {
+                        Text(
+                            item.label,
+                            style = MoTheme.type.labelMedium.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
+                        )
+                    },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = MoTheme.colors.textPrimary,
+                        selectedTextColor = MoTheme.colors.textPrimary,
+                        indicatorColor = MoTheme.colors.surfaceElevated,
+                        unselectedIconColor = MoTheme.colors.textTertiary,
+                        unselectedTextColor = MoTheme.colors.textTertiary,
+                    ),
+                )
+            }
         }
     }
 }

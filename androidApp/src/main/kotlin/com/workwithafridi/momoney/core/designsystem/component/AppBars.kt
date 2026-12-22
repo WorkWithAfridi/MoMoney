@@ -6,11 +6,10 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -37,7 +36,12 @@ import com.workwithafridi.momoney.core.designsystem.theme.Spacing
  * Drawn in code so it scales crisply and follows the theme.
  */
 @Composable
-fun BrandMark(modifier: Modifier = Modifier, size: Dp = 28.dp, color: Color = MoTheme.colors.primary) {
+fun BrandMark(
+    modifier: Modifier = Modifier,
+    size: Dp = 28.dp,
+    color: Color = MoTheme.colors.textPrimary,
+    accent: Color = MoTheme.colors.positiveAccent,
+) {
     Canvas(modifier.size(size).semantics { contentDescription = "MoMoney" }) {
         val w = this.size.width
         val h = this.size.height
@@ -51,8 +55,10 @@ fun BrandMark(modifier: Modifier = Modifier, size: Dp = 28.dp, color: Color = Mo
         bodies.forEachIndexed { i, (top, bottom) ->
             val x = i * (barW + gap)
             val (wt, wb) = wicks[i]
-            drawRect(color.copy(alpha = 0.55f), topLeft = Offset(x + barW / 2 - wick / 2, h * wt), size = Size(wick, h * (wb - wt)))
-            drawRoundRect(color, topLeft = Offset(x, h * top), size = Size(barW, h * (bottom - top)), cornerRadius = radius)
+            // The rising middle candle carries the accent, matching the launcher icon.
+            val c = if (i == 1) accent else color
+            drawRect(c.copy(alpha = 0.55f), topLeft = Offset(x + barW / 2 - wick / 2, h * wt), size = Size(wick, h * (wb - wt)))
+            drawRoundRect(c, topLeft = Offset(x, h * top), size = Size(barW, h * (bottom - top)), cornerRadius = radius)
         }
     }
 }
@@ -64,7 +70,7 @@ fun Wordmark(modifier: Modifier = Modifier, markSize: Dp = 24.dp) {
         Spacer(Modifier.width(Spacing.sm))
         Text(
             "MoMoney",
-            style = MoTheme.type.titleLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.02).em, fontSize = 20.sp),
+            style = MoTheme.type.titleLarge.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.03).em, fontSize = 21.sp),
             color = MoTheme.colors.textPrimary,
         )
     }
@@ -73,10 +79,10 @@ fun Wordmark(modifier: Modifier = Modifier, markSize: Dp = 24.dp) {
 private val barColors
     @Composable get() = TopAppBarDefaults.topAppBarColors(
         containerColor = MoTheme.colors.background,
-        scrolledContainerColor = MoTheme.colors.surface,
+        scrolledContainerColor = MoTheme.colors.background,
         titleContentColor = MoTheme.colors.textPrimary,
         navigationIconContentColor = MoTheme.colors.textPrimary,
-        actionIconContentColor = MoTheme.colors.textSecondary,
+        actionIconContentColor = MoTheme.colors.textPrimary,
     )
 
 /** Top-level destination app bar: title on the start side, optional actions. */
@@ -100,9 +106,9 @@ fun MoDetailAppBar(
     scrollBehavior: TopAppBarScrollBehavior? = null,
 ) {
     CenterAlignedTopAppBar(
-        title = { Text(title, style = MoTheme.type.titleMedium) },
+        title = { Text(title, style = MoTheme.type.titleLarge.copy(fontSize = 18.sp, lineHeight = 24.sp)) },
         navigationIcon = {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") }
+            MoIconButton(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", onClick = onBack, modifier = Modifier.padding(start = Spacing.xs))
         },
         actions = actions,
         modifier = modifier,
@@ -113,5 +119,5 @@ fun MoDetailAppBar(
 
 @Composable
 fun ScreenTitle(text: String) {
-    Text(text, style = MoTheme.type.headlineSmall, color = MoTheme.colors.textPrimary)
+    Text(text, style = MoTheme.type.headlineMedium, color = MoTheme.colors.textPrimary)
 }

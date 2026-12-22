@@ -3,6 +3,7 @@ package com.workwithafridi.momoney.core.designsystem.component
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -18,6 +19,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -25,33 +27,49 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.workwithafridi.momoney.core.designsystem.motion.pressScale
+import com.workwithafridi.momoney.core.designsystem.theme.Border
+import com.workwithafridi.momoney.core.designsystem.theme.IconSize
 import com.workwithafridi.momoney.core.designsystem.theme.MoTheme
 import com.workwithafridi.momoney.core.designsystem.theme.Radius
 import com.workwithafridi.momoney.core.designsystem.theme.Spacing
 
-/** The standard tonal container. Elevation comes from tone, plus a hairline in light theme. */
+/**
+ * The Studio module: a borderless rounded surface sitting on the warm canvas. Depth comes from
+ * tone alone. [elevated] uses the tonal fill (for a module nested inside a sheet or card);
+ * [bordered] adds a hairline where two equal surfaces would otherwise merge.
+ */
 @Composable
 fun MoCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     elevated: Boolean = false,
+    bordered: Boolean = false,
     contentPadding: PaddingValues = PaddingValues(Spacing.lg),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = MoTheme.colors
     val shape = Radius.lg
+    val interaction = remember { MutableInteractionSource() }
     Column(
         modifier = modifier
+            .then(if (onClick != null) Modifier.pressScale(interaction, pressedScale = 0.985f) else Modifier)
             .clip(shape)
             .background(if (elevated) colors.surfaceElevated else colors.surface)
-            .then(if (!colors.isDark) Modifier.border(1.dp, colors.divider, shape) else Modifier)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .then(if (bordered) Modifier.border(Border.hairline, colors.divider, shape) else Modifier)
+            .then(
+                if (onClick != null) Modifier.clickable(interactionSource = interaction, indication = androidx.compose.material3.ripple(), onClick = onClick)
+                else Modifier,
+            )
             .padding(contentPadding),
         content = content,
     )
 }
 
+/** Section title in the display face with an optional trailing text action. */
 @Composable
 fun SectionHeader(
     title: String,
@@ -67,19 +85,19 @@ fun SectionHeader(
     ) {
         Text(
             title,
-            style = MoTheme.type.titleMedium,
+            style = MoTheme.type.titleLarge.copy(fontSize = 18.sp, lineHeight = 24.sp),
             color = MoTheme.colors.textPrimary,
             modifier = Modifier
                 .weight(1f)
                 .semantics { heading() },
         )
-        if (action != null && onAction != null) MoTextButton(action, onAction)
+        if (action != null && onAction != null) MoTextButton(action, onAction, color = MoTheme.colors.textSecondary)
     }
 }
 
 @Composable
 fun MoDivider(modifier: Modifier = Modifier) {
-    HorizontalDivider(modifier = modifier, thickness = 1.dp, color = MoTheme.colors.divider)
+    HorizontalDivider(modifier = modifier, thickness = Border.hairline, color = MoTheme.colors.divider)
 }
 
 /** Circular tinted icon badge used in list items and headers. */
@@ -89,7 +107,7 @@ fun IconBadge(
     tint: Color,
     background: Color,
     modifier: Modifier = Modifier,
-    size: androidx.compose.ui.unit.Dp = 40.dp,
+    size: Dp = IconSize.badge,
 ) {
     Box(
         modifier = modifier
@@ -98,25 +116,25 @@ fun IconBadge(
             .background(background),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(size * 0.5f))
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(size * 0.48f))
     }
 }
 
-/** Small uppercase status/label chip. */
+/** Small sentence-case status/label pill, e.g. "Demo feed". */
 @Composable
 fun MoTag(text: String, color: Color, background: Color, modifier: Modifier = Modifier, icon: ImageVector? = null) {
     Row(
         modifier = modifier
             .clip(Radius.pill)
             .background(background)
-            .padding(horizontal = Spacing.sm, vertical = Spacing.xs),
+            .padding(horizontal = Spacing.md - 2.dp, vertical = Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(12.dp))
+            Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(IconSize.xs))
             Spacer(Modifier.width(Spacing.xs))
         }
-        Text(text.uppercase(), style = MoTheme.numbers.overline, color = color)
+        Text(text, style = MoTheme.type.labelMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = color, maxLines = 1)
     }
 }
 
@@ -132,7 +150,7 @@ fun KeyValueRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = Spacing.sm),
+            .padding(vertical = Spacing.sm + 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, style = MoTheme.type.bodyMedium, color = MoTheme.colors.textSecondary, modifier = Modifier.weight(1f))

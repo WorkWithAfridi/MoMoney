@@ -1,8 +1,11 @@
 package com.workwithafridi.momoney.core.designsystem.component
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,8 +17,8 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.ArrowDownward
-import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.SouthWest
+import androidx.compose.material.icons.rounded.NorthEast
 import androidx.compose.material3.Icon
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
@@ -25,16 +28,23 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.workwithafridi.momoney.core.designsystem.theme.IconSize
 import com.workwithafridi.momoney.core.designsystem.theme.MoTheme
+import com.workwithafridi.momoney.core.designsystem.theme.Radius
 import com.workwithafridi.momoney.core.designsystem.theme.Spacing
 
-/** One trade in the activity list. Direction is carried by icon, label and sign. */
+/**
+ * One trade in the activity list. Direction is carried by icon, label and sign; color is a quiet
+ * accent on the icon only. Buys bring BTC in (arrow in), sells send BTC out (arrow out).
+ */
 @Composable
 fun TransactionListItem(
     isBuy: Boolean,
@@ -52,36 +62,56 @@ fun TransactionListItem(
             .fillMaxWidth()
             .heightIn(min = 72.dp)
             .clickable(role = Role.Button, onClickLabel = "View trade details", onClick = onClick)
-            .padding(horizontal = Spacing.screen, vertical = Spacing.md)
+            .padding(horizontal = Spacing.lg, vertical = Spacing.md)
             .semantics(mergeDescendants = true) { contentDescription = "$title, $subtitle, $primaryAmount, $secondaryAmount" },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconBadge(if (isBuy) Icons.Rounded.ArrowDownward else Icons.Rounded.ArrowUpward, tint = tint, background = bg)
+        IconBadge(if (isBuy) Icons.Rounded.SouthWest else Icons.Rounded.NorthEast, tint = tint, background = bg)
         Spacer(Modifier.width(Spacing.md))
         Column(Modifier.weight(1f)) {
             Text(title, style = MoTheme.type.titleSmall, color = MoTheme.colors.textPrimary)
+            Spacer(Modifier.size(Spacing.xxs))
             Text(subtitle, style = MoTheme.type.bodySmall, color = MoTheme.colors.textSecondary)
         }
         Column(horizontalAlignment = Alignment.End) {
-            Text(primaryAmount, style = MoTheme.numbers.body, color = if (isBuy) MoTheme.colors.positive else MoTheme.colors.textPrimary)
+            Text(
+                primaryAmount,
+                style = MoTheme.numbers.body.copy(fontWeight = FontWeight.SemiBold),
+                color = if (isBuy) MoTheme.colors.positive else MoTheme.colors.textPrimary,
+            )
+            Spacer(Modifier.size(Spacing.xxs))
             Text(secondaryAmount, style = MoTheme.numbers.small, color = MoTheme.colors.textSecondary)
         }
     }
 }
 
-/** Groups settings rows on a single tonal card. */
+/** Groups settings rows on one white module, with a quiet caption above. */
 @Composable
 fun SettingsGroup(title: String?, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(modifier) {
         if (title != null) {
             Text(
-                title.uppercase(),
-                style = MoTheme.numbers.overline,
-                color = MoTheme.colors.textTertiary,
+                title,
+                style = MoTheme.type.labelMedium,
+                color = MoTheme.colors.textSecondary,
                 modifier = Modifier.padding(start = Spacing.xs, bottom = Spacing.sm),
             )
         }
-        MoCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = Spacing.xs)) { content() }
+        MoCard(contentPadding = PaddingValues(vertical = Spacing.xs)) { content() }
+    }
+}
+
+/** Rounded tonal tile holding a settings icon. */
+@Composable
+private fun SettingsIcon(icon: ImageVector, tint: Color) {
+    Box(
+        Modifier
+            .size(36.dp)
+            .clip(Radius.sm)
+            .background(MoTheme.colors.surfaceElevated),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(IconSize.sm + 1.dp))
     }
 }
 
@@ -93,24 +123,24 @@ fun SettingsRow(
     subtitle: String? = null,
     value: String? = null,
     titleColor: Color = MoTheme.colors.textPrimary,
-    iconTint: Color = MoTheme.colors.textSecondary,
+    iconTint: Color = MoTheme.colors.textPrimary,
     showChevron: Boolean = true,
     onClick: (() -> Unit)? = null,
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
+            .heightIn(min = 60.dp)
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
-            .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+            .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(22.dp))
-            Spacer(Modifier.width(Spacing.lg))
+            SettingsIcon(icon, iconTint)
+            Spacer(Modifier.width(Spacing.md))
         }
         Column(Modifier.weight(1f)) {
-            Text(title, style = MoTheme.type.bodyLarge, color = titleColor)
+            Text(title, style = MoTheme.type.bodyLarge.copy(fontWeight = FontWeight.Medium), color = titleColor)
             if (subtitle != null) Text(subtitle, style = MoTheme.type.bodySmall, color = MoTheme.colors.textSecondary)
         }
         if (value != null) {
@@ -123,6 +153,7 @@ fun SettingsRow(
     }
 }
 
+/** Settings toggle. The Material switch animates thumb and track; the Studio colors keep it calm. */
 @Composable
 fun SettingsSwitchRow(
     title: String,
@@ -135,17 +166,17 @@ fun SettingsSwitchRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
+            .heightIn(min = 60.dp)
             .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
-            .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+            .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            Icon(icon, contentDescription = null, tint = MoTheme.colors.textSecondary, modifier = Modifier.size(22.dp))
-            Spacer(Modifier.width(Spacing.lg))
+            SettingsIcon(icon, MoTheme.colors.textPrimary)
+            Spacer(Modifier.width(Spacing.md))
         }
         Column(Modifier.weight(1f)) {
-            Text(title, style = MoTheme.type.bodyLarge, color = MoTheme.colors.textPrimary)
+            Text(title, style = MoTheme.type.bodyLarge.copy(fontWeight = FontWeight.Medium), color = MoTheme.colors.textPrimary)
             if (subtitle != null) Text(subtitle, style = MoTheme.type.bodySmall, color = MoTheme.colors.textSecondary)
         }
         Spacer(Modifier.width(Spacing.md))
@@ -153,11 +184,12 @@ fun SettingsSwitchRow(
             checked = checked,
             onCheckedChange = null,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = MoTheme.colors.onPrimary,
-                checkedTrackColor = MoTheme.colors.primary,
-                uncheckedThumbColor = MoTheme.colors.textSecondary,
-                uncheckedTrackColor = MoTheme.colors.surfaceElevated,
-                uncheckedBorderColor = MoTheme.colors.outline,
+                checkedThumbColor = MoTheme.colors.surface,
+                checkedTrackColor = MoTheme.colors.positiveAccent,
+                checkedBorderColor = Color.Transparent,
+                uncheckedThumbColor = MoTheme.colors.surface,
+                uncheckedTrackColor = MoTheme.colors.surfaceHighlight,
+                uncheckedBorderColor = Color.Transparent,
             ),
         )
     }
@@ -180,7 +212,7 @@ fun RadioOptionRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MoTheme.type.bodyLarge, color = MoTheme.colors.textPrimary)
+            Text(title, style = MoTheme.type.bodyLarge.copy(fontWeight = FontWeight.Medium), color = MoTheme.colors.textPrimary)
             if (subtitle != null) Text(subtitle, style = MoTheme.type.bodySmall, color = MoTheme.colors.textSecondary)
         }
         RadioButton(
