@@ -1,0 +1,54 @@
+# ---- Gradle / Kotlin ----
+.gradle/
+.kotlin/
+**/build/
+!src/**/build/
+*.hprof
+
+# ---- Android ----
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+!dist/*.apk
+output-metadata.json
+
+# ---- IDEs ----
+.idea/
+*.iml
+.vscode/
+.fleet/
+
+# ---- Xcode / iOS ----
+xcuserdata/
+DerivedData/
+*.xcuserstate
+*.xcodeproj/*
+!*.xcodeproj/project.pbxproj
+!*.xcodeproj/xcshareddata/
+!*.xcodeproj/project.xcworkspace/
+!*.xcworkspace/contents.xcworkspacedata
+**/xcshareddata/WorkspaceSettings.xcsettings
+iosApp/Pods/
+
+# ---- Credentials and signing (never commit) ----
+keystore.properties
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+.env
+.env.*
+
+# ---- Agent tooling: personal/local overrides only (project config is committed) ----
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
+
+# ---- OS / misc ----
+.DS_Store
+Thumbs.db
+*.log
+node_modules/
