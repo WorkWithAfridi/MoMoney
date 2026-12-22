@@ -1,0 +1,66 @@
+# Progress
+
+_Keep this file short. Update it at the end of every task: move items between lists and record dates (YYYY-MM-DD)._
+
+## Current phase
+
+**Phase 1: UI/UX on simulated data. COMPLETE (2026-12-22).**
+
+**Gate:** do **not** begin Phase 2 (real Binance data, Ktor, Room, DataStore) until the user explicitly instructs it.
+
+## Completed
+
+- 2026-12-22 — KMP foundation:
+  - `sharedLogic` (android + iosArm64 + iosSimulatorArm64) and `androidApp`.
+  - Template module `sharedUI` (Compose Multiplatform) removed.
+- 2026-12-22 — Shared domain:
+  - exact decimals (bignum);
+  - `TradeCalculator`, `PaperTradingEngine`, `PortfolioCalculator`, freshness policy, use cases;
+  - repository contracts.
+- 2026-12-22 — Mock data layer:
+  - seeded market simulator with scenarios (Live, Stale, Disconnected, Offline, Chart error);
+  - in-memory trading, session and preferences repositories;
+  - deterministic fixtures.
+- 2026-12-22 — Android UI (all spec screens):
+  - splash, onboarding, demo sign-in;
+  - Market with chart and intervals, plus the expanded chart;
+  - buy and sell sheets (review, processing, receipt, rejection);
+  - Portfolio and Asset detail;
+  - Activity with filters and trade details;
+  - Profile, Settings, Diagnostics, Reset, About, Sign-out;
+  - theme: system, light, dark.
+- 2026-12-22 — SwiftUI demo screen consuming `PortfolioDemoFacade` (written; **not compiled** — no macOS host).
+- 2026-12-22 — Verification:
+  - 18 shared tests pass;
+  - `assembleDebug` succeeds;
+  - manual emulator walkthrough on a Pixel 10 Pro image, plus simulated small-phone and tablet screens.
+- 2026-12-22 — Agent environment: AGENTS.md, CLAUDE.md, `.claude/` settings and skills, `scripts/verify.sh`, `docs/agent/`.
+
+## Outstanding (in spec priority order)
+
+1. `git init`, first commit, and a public GitHub repository (the user must approve the push).
+2. **Phase 2 (M2):**
+   - Ktor `BinanceMarketRepository`, REST klines and WS trade+kline, merged by interval and open time;
+   - backoff reconnect;
+   - MockEngine tests.
+3. **Phase 2 (M3):**
+   - Room KMP wallet, trade ledger, snapshot and candle cache, with atomic trade and reset transactions;
+   - DataStore session and preferences.
+4. Swap the `AppContainer` wiring; remove `demoTools` from production builds; offline and cached states with real data.
+5. Android tests:
+   - ViewModel unit tests;
+   - Room instrumentation tests;
+   - a Compose UI smoke test.
+6. iOS: build and run the demo on a macOS simulator.
+7. Release:
+   - signed APK at `dist/MoMoney.apk`;
+   - README screenshots;
+   - clean-device install test.
+
+## Known issues
+
+- State is in memory only. Process death or reinstall resets the session and wallet. This is expected until M3.
+- A 0.00% P/L can render with a trend color when the cents are nonzero.
+- No Android unit or UI tests yet; Android verification so far is manual on the emulator.
+- iOS code is unverified (never compiled).
+- `Platform.kt` (`expect fun getPlatform`) is unused template code and can be removed.
