@@ -6,6 +6,8 @@ _Keep this file short. Update it at the end of every task: move items between li
 
 **Phase 1: UI/UX on simulated data. COMPLETE (2026-12-22).**
 
+**Next:** UI refinement — micro-interactions, transitions and animation polish (no new features).
+
 **Gate:** do **not** begin Phase 2 (real Binance data, Ktor, Room, DataStore) until the user explicitly instructs it.
 
 ## Completed
@@ -35,10 +37,14 @@ _Keep this file short. Update it at the end of every task: move items between li
   - `assembleDebug` succeeds;
   - manual emulator walkthrough on a Pixel 10 Pro image, plus simulated small-phone and tablet screens.
 - 2026-12-22 — Agent environment: AGENTS.md, CLAUDE.md, `.claude/` settings and skills, `scripts/verify.sh`, `docs/agent/`.
+- 2026-12-22 — Git baseline:
+  - repository initialized on `main` as an organized initial import (Conventional Commits);
+  - tag `v0.1.0-ui-baseline`;
+  - `scripts/verify.sh` passes on a fresh clone (18 tests, `assembleDebug` OK).
 
 ## Outstanding (in spec priority order)
 
-1. `git init`, first commit, and a public GitHub repository (the user must approve the push).
+1. Create the public GitHub remote and push (the user must approve).
 2. **Phase 2 (M2):**
    - Ktor `BinanceMarketRepository`, REST klines and WS trade+kline, merged by interval and open time;
    - backoff reconnect;
