@@ -1,6 +1,9 @@
 package com.workwithafridi.momoney.feature.portfolio
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -23,7 +26,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -36,6 +38,11 @@ import com.workwithafridi.momoney.core.designsystem.component.AssetIcon
 import com.workwithafridi.momoney.core.designsystem.component.ConnectionIndicator
 import com.workwithafridi.momoney.core.designsystem.component.EmptyState
 import com.workwithafridi.momoney.core.designsystem.component.KeyValueRow
+import com.workwithafridi.momoney.core.designsystem.component.MoSecondaryButton
+import com.workwithafridi.momoney.core.designsystem.component.StatItem
+import com.workwithafridi.momoney.core.designsystem.component.accent
+import com.workwithafridi.momoney.core.designsystem.motion.entrance
+import com.workwithafridi.momoney.core.designsystem.theme.Radius
 import com.workwithafridi.momoney.core.designsystem.component.MoButtonTone
 import com.workwithafridi.momoney.core.designsystem.component.MoCard
 import com.workwithafridi.momoney.core.designsystem.component.MoDetailAppBar
@@ -104,14 +111,16 @@ fun PortfolioContent(
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = Spacing.screen),
-                verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+                verticalArrangement = Arrangement.spacedBy(Spacing.md),
             ) {
-                Spacer(Modifier.height(Spacing.xs))
-                TotalValueHeader(state)
-                MoCard {
-                    Text("Allocation", style = MoTheme.type.titleSmall, color = MoTheme.colors.textPrimary)
-                    Spacer(Modifier.height(Spacing.md))
-                    AllocationBar(state.btcAllocation, state.btcAllocationLabel, state.usdAllocationLabel)
+                Spacer(Modifier.height(Spacing.xxs))
+                TotalValueModule(state, Modifier.entrance(0))
+                Row(
+                    Modifier.height(IntrinsicSize.Min).entrance(1),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                ) {
+                    StatTile("Realized P/L", state.realizedPnl, Modifier.weight(1f).fillMaxHeight())
+                    StatTile("Trades", state.tradeCount.toString(), Modifier.weight(1f).fillMaxHeight())
                 }
                 SectionHeader("Wallets")
                 AssetCard(
@@ -130,11 +139,6 @@ fun PortfolioContent(
                     quantity = "Virtual cash",
                     value = state.usdBalance,
                 )
-                MoCard {
-                    KeyValueRow("Starting balance", state.startingBalance)
-                    KeyValueRow("Realized P/L", state.realizedPnl)
-                    KeyValueRow("Trades", state.tradeCount.toString())
-                }
                 SectionHeader("Recent activity")
                 if (state.recentTrades.isEmpty()) {
                     MoCard {
@@ -163,12 +167,20 @@ private fun TradeRow(row: TradeRowUi, onOpenTrade: (String) -> Unit) {
 }
 
 @Composable
-private fun TotalValueHeader(state: PortfolioUiState) {
-    Column {
+private fun StatTile(label: String, value: String, modifier: Modifier = Modifier) {
+    MoCard(modifier, contentPadding = PaddingValues(horizontal = Spacing.lg, vertical = Spacing.md)) {
+        StatItem(label, value)
+    }
+}
+
+/** Hero module: total value, all-time P/L and allocation read together, as in the Studio concept. */
+@Composable
+private fun TotalValueModule(state: PortfolioUiState, modifier: Modifier = Modifier) {
+    MoCard(modifier) {
         Text("Total portfolio value", style = MoTheme.type.labelMedium, color = MoTheme.colors.textSecondary)
         Spacer(Modifier.height(Spacing.xs))
         when {
-            state.isLoading -> Skeleton(width = 220.dp, height = 40.dp)
+            state.isLoading -> Skeleton(width = 220.dp, height = 40.dp, shape = Radius.sm)
             state.totalValue == null -> {
                 Text("—", style = MoTheme.numbers.hero, color = MoTheme.colors.textTertiary)
                 Text(
@@ -181,6 +193,7 @@ private fun TotalValueHeader(state: PortfolioUiState) {
                 state.totalValue,
                 style = MoTheme.numbers.hero,
                 color = if (state.valuation.isLive) MoTheme.colors.textPrimary else MoTheme.colors.textSecondary,
+                roll = true,
             )
         }
         Spacer(Modifier.height(Spacing.sm))
@@ -191,10 +204,22 @@ private fun TotalValueHeader(state: PortfolioUiState) {
                 Text("all time", style = MoTheme.type.labelMedium, color = MoTheme.colors.textTertiary)
             }
         }
-        if (!state.valuation.isLive && !state.isLoading) {
-            Spacer(Modifier.height(Spacing.xs))
-            Text(state.valuation.label, style = MoTheme.type.bodySmall, color = MoTheme.colors.warning)
+        AnimatedVisibility(!state.valuation.isLive && !state.isLoading) {
+            Text(
+                state.valuation.label,
+                style = MoTheme.type.bodySmall,
+                color = MoTheme.colors.warning,
+                modifier = Modifier.padding(top = Spacing.xs),
+            )
         }
+        Spacer(Modifier.height(Spacing.lg))
+        AllocationBar(state.btcAllocation, state.btcAllocationLabel, state.usdAllocationLabel)
+        Spacer(Modifier.height(Spacing.sm))
+        Text(
+            "Started with ${state.startingBalance} in virtual cash",
+            style = MoTheme.type.bodySmall,
+            color = MoTheme.colors.textTertiary,
+        )
     }
 }
 
@@ -215,8 +240,8 @@ fun AssetDetailScreen(onBack: () -> Unit, onOpenTrade: (String) -> Unit, onOpenA
                     .padding(horizontal = Spacing.screen, vertical = Spacing.md),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.md),
             ) {
-                MoPrimaryButton("Sell", { tradeViewModel.onAction(TradeAction.Open(TradeSide.SELL)) }, Modifier.weight(1f), MoButtonTone.Negative, enabled = state.canSell)
-                MoPrimaryButton("Buy", { tradeViewModel.onAction(TradeAction.Open(TradeSide.BUY)) }, Modifier.weight(1f), MoButtonTone.Positive, enabled = state.canTrade)
+                MoPrimaryButton("Buy BTC", { tradeViewModel.onAction(TradeAction.Open(TradeSide.BUY)) }, Modifier.weight(1f), MoButtonTone.Primary, enabled = state.canTrade)
+                MoSecondaryButton("Sell BTC", { tradeViewModel.onAction(TradeAction.Open(TradeSide.SELL)) }, Modifier.weight(1f), enabled = state.canSell)
             }
         },
     ) { padding ->
@@ -227,32 +252,32 @@ fun AssetDetailScreen(onBack: () -> Unit, onOpenTrade: (String) -> Unit, onOpenA
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = Spacing.screen),
-                verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+                verticalArrangement = Arrangement.spacedBy(Spacing.md),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = Spacing.sm)) {
-                    AssetIcon(isBitcoin = true, size = 48.dp)
-                    Spacer(Modifier.width(Spacing.md))
-                    Column(Modifier.weight(1f)) {
-                        Text("BTC price", style = MoTheme.type.labelMedium, color = MoTheme.colors.textSecondary)
-                        AmountText(state.price ?: "—", style = MoTheme.numbers.large)
+                // Price module; the sparkline is a supplementary trend line, the K-line lives on Market.
+                MoCard(Modifier.padding(top = Spacing.xs).entrance(0)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        AssetIcon(isBitcoin = true, size = 40.dp)
+                        Spacer(Modifier.width(Spacing.md))
+                        Column(Modifier.weight(1f)) {
+                            Text("BTC price", style = MoTheme.type.labelMedium, color = MoTheme.colors.textSecondary)
+                            AmountText(state.price ?: "—", style = MoTheme.numbers.large, roll = true)
+                        }
+                        state.changePercent?.let { PriceChangeIndicator(it, null, state.changeTrend) }
                     }
-                    if (state.changePercent != null) {
-                        PriceChangeIndicator(state.changePercent!!, null, state.changeTrend)
-                    }
-                }
-                if (state.sparkline.size > 1) {
-                    MoCard {
-                        Text("Last 48 hours · simulated", style = MoTheme.type.labelMedium, color = MoTheme.colors.textTertiary)
-                        Spacer(Modifier.height(Spacing.sm))
+                    if (state.sparkline.size > 1) {
+                        Spacer(Modifier.height(Spacing.lg))
                         val up = state.sparkline.last() >= state.sparkline.first()
                         Sparkline(
                             state.sparkline,
-                            color = if (up) Trend.Up.color() else Trend.Down.color(),
+                            color = if (up) Trend.Up.accent() else Trend.Down.accent(),
                             modifier = Modifier.fillMaxWidth().height(96.dp),
                         )
+                        Spacer(Modifier.height(Spacing.sm))
+                        Text("Last 48 hours · simulated", style = MoTheme.type.labelSmall, color = MoTheme.colors.textTertiary)
                     }
                 }
-                MoCard {
+                MoCard(Modifier.entrance(1)) {
                     Text("Your holdings", style = MoTheme.type.titleSmall, color = MoTheme.colors.textPrimary)
                     Spacer(Modifier.height(Spacing.sm))
                     AmountText(state.portfolio.btcBalance, style = MoTheme.numbers.medium)
@@ -272,7 +297,7 @@ fun AssetDetailScreen(onBack: () -> Unit, onOpenTrade: (String) -> Unit, onOpenA
                 }
                 SectionHeader("BTC trades", action = if (state.btcTrades.isNotEmpty()) "See all" else null, onAction = onOpenActivity)
                 if (state.btcTrades.isEmpty()) {
-                    Text("No BTC trades yet.", style = MoTheme.type.bodyMedium, color = MoTheme.colors.textSecondary)
+                    Text("No BTC trades yet.", style = MoTheme.type.bodyMedium, color = MoTheme.colors.textSecondary, modifier = Modifier.padding(start = Spacing.xs))
                 } else {
                     MoCard(contentPadding = PaddingValues(vertical = Spacing.xs)) {
                         state.btcTrades.forEach { TradeRow(it, onOpenTrade) }
@@ -285,7 +310,7 @@ fun AssetDetailScreen(onBack: () -> Unit, onOpenTrade: (String) -> Unit, onOpenA
     TradeSheetHost(tradeViewModel, onOpenTrade)
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF0B0F14, heightDp = 1100)
+@Preview(showBackground = true, backgroundColor = 0xFF101110, heightDp = 1100)
 @Composable
 private fun PortfolioPreview() = MoMoneyTheme(darkTheme = true) {
     PortfolioContent(
