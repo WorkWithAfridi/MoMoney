@@ -78,8 +78,8 @@ fun SettingsScreen(onBack: () -> Unit) {
                         title = theme.label(),
                         subtitle = when (theme) {
                             ThemePreference.SYSTEM -> "Match your device setting"
-                            ThemePreference.LIGHT -> null
-                            ThemePreference.DARK -> "Midnight Terminal"
+                            ThemePreference.LIGHT -> "Warm stone canvas with white cards"
+                            ThemePreference.DARK -> "Warm graphite, easy on the eyes at night"
                         },
                         selected = prefs.theme == theme,
                         onSelect = { viewModel.onAction(SettingsAction.SetTheme(theme)) },
@@ -225,6 +225,20 @@ fun AboutScreen(onBack: () -> Unit) {
                 color = MoTheme.colors.textSecondary,
                 modifier = Modifier.padding(Spacing.lg),
             )
+        }
+        SettingsGroup("Typefaces & licenses") {
+            Column(Modifier.padding(Spacing.lg)) {
+                KeyValueRow("Manrope", "SIL Open Font License 1.1")
+                KeyValueRow("Inter", "SIL Open Font License 1.1")
+                Spacer(Modifier.height(Spacing.xs))
+                Text(
+                    "Manrope © 2018 The Manrope Project Authors. Inter © 2020 The Inter Project Authors. Both are bundled " +
+                        "in subset form under the SIL Open Font License 1.1; full license texts ship with the app " +
+                        "(assets/licenses) and in THIRD_PARTY_NOTICES.md.",
+                    style = MoTheme.type.bodySmall,
+                    color = MoTheme.colors.textSecondary,
+                )
+            }
         }
         Text(
             "Built with Kotlin Multiplatform, Jetpack Compose and SwiftUI.",

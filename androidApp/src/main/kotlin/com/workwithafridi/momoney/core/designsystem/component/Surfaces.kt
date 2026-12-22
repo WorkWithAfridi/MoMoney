@@ -155,9 +155,12 @@ fun KeyValueRow(
     ) {
         Text(label, style = MoTheme.type.bodyMedium, color = MoTheme.colors.textSecondary, modifier = Modifier.weight(1f))
         Spacer(Modifier.width(Spacing.md))
+        val base = if (emphasize) MoTheme.numbers.medium else MoTheme.numbers.body
         Text(
             value,
-            style = if (emphasize) MoTheme.numbers.medium else MoTheme.numbers.body,
+            // Money uses U+2212 for minus, so an ASCII hyphen means words or IDs ("on-device",
+            // "MM-DEMO-1"); tabular spacing would open wide gaps around it there.
+            style = if ('-' in value) base.copy(fontFeatureSettings = "lnum") else base,
             color = valueColor,
         )
     }

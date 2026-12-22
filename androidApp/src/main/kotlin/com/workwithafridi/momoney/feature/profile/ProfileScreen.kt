@@ -36,7 +36,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.workwithafridi.momoney.core.designsystem.component.ConfirmationDialog
 import com.workwithafridi.momoney.core.designsystem.component.MoCard
-import com.workwithafridi.momoney.core.designsystem.component.MoDivider
 import com.workwithafridi.momoney.core.designsystem.component.MoTag
 import com.workwithafridi.momoney.core.designsystem.component.MoTopAppBar
 import com.workwithafridi.momoney.core.designsystem.component.SettingsGroup
@@ -44,6 +43,8 @@ import com.workwithafridi.momoney.core.designsystem.component.SettingsRow
 import com.workwithafridi.momoney.core.designsystem.component.StatItem
 import com.workwithafridi.momoney.core.designsystem.theme.MoMoneyTheme
 import com.workwithafridi.momoney.core.designsystem.theme.MoTheme
+import com.workwithafridi.momoney.core.designsystem.motion.entrance
+import com.workwithafridi.momoney.core.designsystem.theme.Radius
 import com.workwithafridi.momoney.core.designsystem.theme.Spacing
 import com.workwithafridi.momoney.core.di.appViewModel
 import com.workwithafridi.momoney.core.ui.LocalSnackbarHostState
@@ -92,31 +93,29 @@ fun ProfileContent(
                     .padding(horizontal = Spacing.screen),
                 verticalArrangement = Arrangement.spacedBy(Spacing.xl),
             ) {
-                MoCard(Modifier.padding(top = Spacing.xs)) {
+                MoCard(Modifier.padding(top = Spacing.xs).entrance(0)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
                             Modifier
                                 .size(56.dp)
                                 .clip(CircleShape)
-                                .background(MoTheme.colors.primaryMuted),
+                                .background(MoTheme.colors.primary),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text(state.initials, style = MoTheme.type.titleMedium, color = MoTheme.colors.primary)
+                            Text(state.initials, style = MoTheme.type.titleLarge, color = MoTheme.colors.onPrimary)
                         }
                         Spacer(Modifier.width(Spacing.lg))
                         Column(Modifier.weight(1f)) {
                             Text(state.displayName, style = MoTheme.type.titleMedium, color = MoTheme.colors.textPrimary)
                             Text(state.memberSince, style = MoTheme.type.bodySmall, color = MoTheme.colors.textSecondary)
                             Spacer(Modifier.height(Spacing.xs))
-                            MoTag("Local demo session", MoTheme.colors.primary, MoTheme.colors.primaryMuted)
+                            MoTag("Local demo session", MoTheme.colors.textSecondary, MoTheme.colors.surfaceElevated)
                         }
                     }
                     Spacer(Modifier.height(Spacing.lg))
-                    MoDivider()
-                    Spacer(Modifier.height(Spacing.md))
-                    Row {
-                        StatItem("Portfolio value", state.portfolioValue, Modifier.weight(1f))
-                        StatItem("Trades", state.tradeCount.toString(), Modifier.weight(1f))
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                        ProfileStat("Portfolio value", state.portfolioValue, Modifier.weight(1f))
+                        ProfileStat("Trades", state.tradeCount.toString(), Modifier.weight(1f))
                     }
                 }
                 SettingsGroup("Preferences") {
@@ -184,7 +183,18 @@ fun ProfileContent(
     }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF0B0F14, heightDp = 1000)
+/** Tonal inset tile inside the profile module (bento within a card). */
+@Composable
+private fun ProfileStat(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier
+            .clip(Radius.md)
+            .background(MoTheme.colors.surfaceElevated)
+            .padding(horizontal = Spacing.md, vertical = Spacing.xs),
+    ) { StatItem(label, value) }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF101110, heightDp = 1000)
 @Composable
 private fun ProfilePreview() = MoMoneyTheme(darkTheme = true) {
     ProfileContent(
