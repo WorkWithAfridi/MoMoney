@@ -18,4 +18,6 @@ data class UserPreferences(
     val defaultInterval: CandleInterval = CandleInterval.Default,
     val hapticsEnabled: Boolean = true,
     val confirmTrades: Boolean = true,
+    /** False only for the placeholder before persisted preferences are read. */
+    val isLoaded: Boolean = true,
 )
