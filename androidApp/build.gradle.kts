@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.androidApplication)
@@ -14,6 +15,13 @@ kotlin {
             "kotlinx.coroutines.ExperimentalCoroutinesApi",
         )
     }
+}
+
+// Release signing is read from the gitignored keystore.properties (see README). Without it,
+// assembleRelease still builds an unsigned APK; secrets never live in the build script.
+val keystoreProperties = Properties().apply {
+    val file = rootProject.file("keystore.properties")
+    if (file.exists()) file.inputStream().use(::load)
 }
 
 dependencies {
@@ -70,6 +78,16 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+    signingConfigs {
+        if (keystoreProperties.isNotEmpty()) {
+            create("release") {
+                storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+            }
+        }
+    }
     buildTypes {
         debug {
             // Opt-in simulated market feed for UI demos: ./gradlew installDebug -Pmomoney.demoData=true
@@ -81,6 +99,7 @@ android {
             // R8 + resource shrinking, verified on device (networking, serialization, Room, startup).
             isMinifyEnabled = true
             isShrinkResources = true
+            signingConfigs.findByName("release")?.let { signingConfig = it }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
