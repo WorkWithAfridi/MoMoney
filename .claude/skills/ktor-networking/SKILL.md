@@ -1,68 +1,37 @@
 ---
 name: ktor-networking
-description: Use when implementing Phase 2 market data with Ktor in sharedLogic, including Binance REST klines, WebSocket trade/kline streams, DTO parsing, reconnection/backoff, staleness and MockEngine tests. Only after the user has opened Phase 2.
+description: Use when changing MoMoney's Binance market data in sharedLogic, including Ktor REST klines/ticker, the combined WebSocket stream, DTO parsing, candle merging, reconnection/backoff, freshness, offline/background handling and MockEngine or fake-stream tests.
 ---
 
-# Ktor REST + WebSocket (Phase 2; check the gate in `docs/agent/PROGRESS.md`)
+# Ktor REST + WebSocket market data (built in Phase 2; ADR-013, 016, 017)
 
-## Target design
+## Map (`sharedLogic/src/commonMain/.../momoney/`)
 
-- **Repository:** `data/market/BinanceMarketRepository` implements the **existing** `MarketRepository`. It must emit the same `Quote`, `ConnectionStatus` and `CandleSeriesState` types the UI already handles, so do not change the screens.
-- **One instance** is created in `AppContainer` with the application `CoroutineScope`, and it owns exactly one WebSocket.
-- **Data source:** use `MarketDataSource.BINANCE`. Remove the "Simulated" labels only for real data paths.
-
-## Dependencies (via `libs.versions.toml`; verify KMP compatibility with Kotlin 2.5.0)
-
-| Source set | Artifacts |
+| File | Role |
 |---|---|
-| commonMain | `ktor-client-core`, `ktor-client-content-negotiation`, `ktor-serialization-kotlinx-json`, `ktor-client-websockets` |
-| androidMain | `ktor-client-okhttp` |
-| iosMain | `ktor-client-darwin` (supports WebSockets) |
-| commonTest | `ktor-client-mock` |
+| `core/network/HttpClients.kt` | `createHttpClient(engine)`, `MarketJson`, `Throwable.toDataError()`. Engines: OkHttp (android/jvm), Darwin (ios) via `defaultHttpEngine()` |
+| `core/error/DataError.kt` | Sealed `DataError` (`NoConnection`, `Timeout`, `Http`, `RateLimited`, `InvalidData`, `Unknown`) + `DataException` |
+| `core/platform/NetworkMonitor.kt` | Online signal; `AndroidNetworkMonitor` in androidMain, `ManualNetworkMonitor` for tests/iOS |
+| `data/market/dto`, `data/market/mapper/BinanceParsers.kt` | DTOs; strings parsed **directly** to `BigDecimal`; malformed/foreign frames → `null`, never a crash |
+| `data/market/remote/BinanceRestApi.kt` | `klines(interval, 200)`, `ticker24h()`; 3 attempts 500 ms→4 s; 429 honours Retry-After (≤30 s); 418 never retried |
+| `data/market/remote/MarketStreamTransport.kt` | `fun interface MarketStreamTransport { open(url): Flow<String> }`; `BinanceStreams.combinedUrl` |
+| `data/market/repository/CandleMerger.kt` | Merge by open time; closed beats open, else higher volume; obsolete updates ignored |
+| `data/market/repository/Backoff.kt` | 1 s → 30 s, ×2, ±20% jitter |
+| `data/market/repository/BinanceMarketRepository.kt` | The single owner of the socket; connection lifecycle, quotes, candles, stats |
+| `data/market/local/RoomCandleCache.kt` | Closed candles persisted (≤500 per interval); restored before REST |
 
-- Add the `kotlinSerialization` plugin to `sharedLogic`.
-- Inject the engine. `HttpClient` is constructed in the platform layer, or via an `expect fun httpEngine()`.
+## Rules that must not regress
 
-## Endpoints (spec §7)
+- **Endpoints:** REST `https://data-api.binance.vision` (`/api/v3/klines`, `/api/v3/ticker/24hr`); WS `wss://data-stream.binance.vision/stream?streams=btcusdt@trade/btcusdt@kline_1m/...`. Public data only: no keys, no private endpoints.
+- **One socket per app**, opened by one `collectLatest` over (foreground, online, restartToken). Background → `DISCONNECTED`; offline → `OFFLINE`; both bump the connection generation.
+- **Executable price:** WS trade quote only, current generation, state LIVE, price > 0, age ≤ 5 s on `TimeProvider.elapsedMillis()` (monotonic). REST prices never execute. `PriceFreshnessPolicy` enforces it, and `ExecuteTradeUseCase` reads the raw `latestQuote.value`.
+- **Out-of-order trades** (lower trade id) are dropped. Frames from an old generation are ignored.
+- **Silence watchdog:** `Flow.timeout` (15 s). Catch `TimeoutCancellationException` **before** `CancellationException`.
+- **History** is fetched per interval on demand with subscriber counting; after a reconnect, on-screen intervals are refetched and the rest invalidated. Memory is bounded (`maxCandles` 500).
+- **Presentation** samples quotes (`ObserveMarketStatusUseCase`, 250 ms); never recompose per tick.
 
-- **REST:** `GET https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=<1m|5m|15m|1h>&limit=200`
-- **WebSocket:** `wss://data-stream.binance.vision/stream?streams=btcusdt@trade/btcusdt@kline_<interval>`
-  - The combined envelope is `{"stream": "...", "data": {...}}`.
+## Tests (`commonTest`)
 
-## Parsing rules
-
-- **Klines are heterogeneous JSON arrays:** `[openTime, "open", "high", "low", "close", "volume", closeTime, …]`.
-  - Decode them as `JsonArray`.
-  - Parse price and volume **strings directly** to `BigDecimal`. Never go through `Double`.
-- **Trade event:** `p` is the price string and `T` the trade time.
-- **Kline event:** fields live under `k`: `t` (open time), `o`/`h`/`l`/`c`/`v`, `x` (closed) and `i` (interval).
-- **Validate:** if an event is malformed (missing fields, non-positive price, `h < l`), drop it and log it; never crash.
-
-## Synchronization
-
-- **Merge key:** candles are merged by `(interval, openTime)`.
-  - A WS update replaces the candle with the same open time.
-  - A newer open time is appended.
-  - **Ignore** events older than the last open time (obsolete callbacks).
-- **Interval switch:**
-  - Cancel the previous REST and stream collection (`flatMapLatest`).
-  - Never let a late response overwrite the current interval.
-- **Reconnect:**
-  - Use capped exponential backoff with jitter: 1s → 2s → 4s … max 30s, ±20%.
-  - Expose `reconnectAttempts` in `ConnectionStatus`.
-  - Re-fetch REST candles after reconnecting.
-  - Manual `reconnect()` resets the backoff.
-- **Freshness:** `PriceFreshnessPolicy` (≤5s and connection Live) already gates trading. Feed it the real `lastMessageAtMillis` from `TimeProvider`.
-- **Lifecycle:** keep the socket alive app-wide. Pausing when the app is in the background is an optional decision that needs an ADR.
-
-## Tests (`commonTest`, `runTest` + `MockEngine`)
-
-Cover:
-- kline parsing from fixture JSON;
-- malformed payloads;
-- merge, dedupe, and rejecting obsolete events;
-- interval-switch cancellation;
-- backoff sequence (inject random and delay);
-- stale transition on silence.
-
-Use an in-memory WS fake behind a small `MarketStream` interface, so the logic is testable without a socket.
+- `MarketFixtures.kt`: `SchedulerTime`, `Frames` (trade/kline/rest rows), `FakeStreamTransport` (send/close/fail/refuseNext).
+- `MockEngine` must use the test dispatcher: `MockEngine.create { dispatcher = StandardTestDispatcher(testScheduler); addHandler { … } }`, otherwise it runs on real IO outside virtual time.
+- Existing suites: `BinanceParsersTest`, `BinanceRestApiTest`, `CandleMergerTest`, `BinanceMarketRepositoryTest` (live/generation, stale, out-of-order, backoff, watchdog, server close, offline, background, manual reconnect, history race, interval switch, cache fallback, reconnect refresh, stats). Add a case here for any behaviour change.

@@ -10,8 +10,9 @@ description: Use when writing tests, diagnosing a failure or crash, or reviewing
 | Kind | Location | Run |
 |---|---|---|
 | Shared unit tests (domain, data, mock repositories) | `sharedLogic/src/commonTest/kotlin/com/workwithafridi/momoney/` | `./gradlew :sharedLogic:testAndroidHostTest` |
-| Android ViewModel unit tests | `androidApp/src/test/` (not yet created; add `junit`, `kotlinx-coroutines-test`) | `./gradlew :androidApp:testDebugUnitTest` |
-| Compose UI tests / Room instrumentation | `androidApp/src/androidTest/` (Compose `ui-test-junit4` is in the catalog) | `./gradlew :androidApp:connectedDebugAndroidTest` (needs an emulator) |
+| Room/DataStore persistence tests | `sharedLogic/src/jvmTest/` (JVM test host, real SQLite files) | `./gradlew :sharedLogic:jvmTest` |
+| Android ViewModel unit tests | `androidApp/src/test/` (`TradeViewModelTest`: `Dispatchers.setMain`, virtual time drives the freshness clock) | `./gradlew :androidApp:testDebugUnitTest` |
+| Compose UI tests / Room instrumentation | `androidApp/src/androidTest/` (`AppSmokeTest`, `RoomTradingRepositoryDeviceTest`) | `./gradlew :androidApp:connectedDebugAndroidTest` (needs an emulator) |
 
 **Helpers** in `TestSupport.kt`:
 - `dec("1.23")` builds a decimal;

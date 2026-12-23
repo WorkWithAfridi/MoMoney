@@ -14,8 +14,8 @@ description: Use when adding or changing Kotlin in sharedLogic (commonMain/andro
 | `domain/repository` | Repository **interfaces** only |
 | `domain/trading` | Pure, deterministic financial logic |
 | `domain/usecase` | Orchestration of repositories and policies |
-| `data/mock` | Phase 1 fakes and fixtures |
-| `data/<area>` (Phase 2) | `market` (Ktor, DTOs), `local` (Room), `preferences` (DataStore), `repository` implementations |
+| `data/mock` | Fakes and fixtures for tests and the opt-in demo build |
+| `data/<area>` | `market` (Ktor, DTOs, Room candle cache), `trading` (Room), `session`/`preferences` (DataStore); `core/database` holds the Room database |
 | `demo/` | Swift-facing facades |
 
 `androidMain` and `iosMain` hold only `actual`s and platform builders (HTTP engine, DB path, DataStore file). Keep logic out of them.

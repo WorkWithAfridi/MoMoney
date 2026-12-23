@@ -102,3 +102,49 @@ Format: `ADR-NNN · date · title`, then **Decision / Why / Consequences**.
   - The Market and expanded chart remain an OHLCV **candlestick** chart (assessment requirement). Restyling must keep zoom, pan, long-press and tap-scrub, and the `ChartCandle`/`ChartData` API that future Binance REST klines and WebSocket candle updates will feed. Line/area visuals are allowed only as supplementary portfolio/asset trends.
 - **Why:** User-requested motion design without compromising correctness, performance or accessibility.
 - **Consequences:** New animations reuse these specs and primitives instead of ad-hoc durations.
+
+### ADR-013 · 2026-12-23 · Phase 2 dependencies: Ktor, Room KMP + KSP, DataStore, JVM test host
+- **Decision:**
+  - Ktor 3.6.3 (OkHttp engine on Android/JVM, Darwin on iOS), kotlinx-serialization-json 1.13.0.
+  - Room KMP 2.8.5 with KSP 2.3.16 and `androidx.sqlite:sqlite-bundled` 2.6.2 (same SQLite on every platform); DataStore Preferences 1.3.0.
+  - `androidx.room`, `androidx.sqlite` and `androidx.datastore` are multiplatform artifacts and are allowed in commonMain. `scripts/verify.sh` allowlists exactly these three.
+  - A `jvm()` target in `sharedLogic` exists **only** as a test host (`jvmTest`) for real Room/DataStore files without an Android Context.
+  - `-Xexpect-actual-classes` is enabled for Room's generated `MoMoneyDatabaseConstructor`.
+- **Why:** Spec §8–§9 call for Ktor, Room and DataStore. KSP is Room's only supported code generator. Kotlin, AGP and Gradle were not changed.
+- **Consequences:** Every new Room target needs its `kspXxx` configuration. sqlite-bundled stays on the 2.6 line that Room 2.8 depends on, even though lint reports 2.7.1.
+
+### ADR-014 · 2026-12-23 · Persistence schema and atomic execution
+- **Decision:**
+  - Schema v1 (exported in `sharedLogic/schemas/`, checked in): `wallet` (singleton row), `trades` (unique `intentId` and `sequence`), `order_intents` (kept across resets), `portfolio_snapshot` (singleton), `candles` (PK symbol+interval+openTime).
+  - Money is stored as canonical decimal TEXT, never REAL.
+  - Execution is a single `immediateTransaction`: dedupe the intent, re-read the wallet, compare the account epoch, run `PaperTradingEngine`, then write the wallet, ledger row, intent and snapshot. No network I/O inside the transaction.
+  - If the commit outcome is unknown (an exception after the call started), the use case looks the intent up under `NonCancellable` and reports Filled or `STORAGE_FAILURE`. It never retries automatically, including after process death.
+  - Reset deletes trades and rewrites the wallet with `epoch + 1` in one transaction. Orders reviewed against an older epoch are rejected with `ACCOUNT_CHANGED`.
+  - No destructive migration fallback. Every future schema change ships an explicit migration and a new exported JSON.
+- **Why:** Spec §8.4 and §15: no double fills, no partial writes, no lost trades.
+- **Consequences:** Account reads use one reader transaction triggered by the invalidation tracker, so the wallet and ledger are always mutually consistent.
+
+### ADR-015 · 2026-12-23 · Exact notionals and dust liquidation
+- **Decision:** USD notionals are exact (`btc × price`, not rounded to cents) in the ledger and the wallet, and are rounded only for display. A SELL of the **entire** BTC balance is allowed even below the $1 minimum, so dust can always be cleared.
+- **Why:** Rounding notionals to cents leaks or creates value over many trades. Without the dust exception, a user could be left with an unsellable balance.
+- **Consequences:** Displayed figures can differ from stored values in the sub-cent digits. Tests assert the exact stored values.
+
+### ADR-016 · 2026-12-23 · BTCUSDT is presented as BTC/USD
+- **Decision:** Market data comes from Binance's public `BTCUSDT` market (`data-api.binance.vision` REST, `data-stream.binance.vision` WebSocket). Prices are treated as USD 1:1 and labelled BTC/USD.
+- **Why:** The spec specifies a USD wallet. USDT tracks USD closely, and Binance's public data endpoints carry no BTCUSD spot pair.
+- **Consequences:** Documented in the README and in About. No API keys and no private or trading endpoints.
+
+### ADR-017 · 2026-12-23 · One combined market stream, foreground only
+- **Decision:**
+  - One WebSocket per app: a combined stream of `btcusdt@trade` plus `@kline_1m/5m/15m/1h`, owned by `BinanceMarketRepository`.
+  - Every connection gets a new generation number, and quotes carry it. Only WS trade quotes from the current generation while Live, positive, and at most 5 s old on the monotonic clock may execute. REST prices never execute.
+  - Reconnect with exponential backoff (1 s → 30 s, ×2, ±20% jitter). A 15 s silence watchdog reconnects. After a reconnect, history is reloaded for intervals on screen.
+  - The stream closes when the app is backgrounded (`ProcessLifecycleOwner`) or the device is offline (`ConnectivityManager`), and resumes on foreground or reconnect.
+  - Candle memory is bounded to 500 per interval, and closed candles are cached in Room.
+- **Why:** Keeping all intervals on one socket makes interval switches instant and needs no resubscribe protocol. Pausing in the background saves battery and data.
+- **Consequences:** After resume, the first trades are needed before trading re-enables (usually under 1 s).
+
+### ADR-018 · 2026-12-23 · Simulated data is debug-only and opt-in
+- **Decision:** `BuildConfig.DEMO_DATA` is false by default and always false in release. A debug build opts in with `-Pmomoney.demoData=true`, which wires the mock market, in-memory repositories and `DemoTools`. Production wiring uses Binance, Room and DataStore, and `demoTools` is null.
+- **Why:** Spec rule: simulated data must never be presented as live. ADR-006 required `DemoTools` to be absent in production.
+- **Consequences:** The "Simulated data" badge, "Demo feed" labels and the About copy derive from the data source, so they stay correct in both modes.

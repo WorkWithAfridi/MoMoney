@@ -1,62 +1,35 @@
 ---
 name: room-persistence
-description: Use when implementing Phase 2 local persistence in sharedLogic (Room KMP wallet/ledger/snapshot/candle cache, atomic trade and reset transactions, DataStore session/preferences). Only after the user has opened Phase 2.
+description: Use when changing MoMoney's local persistence in sharedLogic (Room KMP wallet/ledger/intents/snapshot/candle cache, atomic trade and reset transactions, schema migrations, DataStore session/preferences) or its persistence tests.
 ---
 
-# Room KMP + DataStore (Phase 2; check the gate in `docs/agent/PROGRESS.md`)
+# Room KMP + DataStore (built in Phase 2; ADR-013, 014)
 
-## Prerequisites (record an ADR; this reverses the "no KSP" benefit noted in ADR-003)
+## Map
 
-- **Room:**
-  - Plugins: `androidx.room` and KSP (the KSP version must match Kotlin 2.5.0).
-  - Dependencies: `androidx.room:room-runtime` plus `androidx.sqlite:sqlite-bundled` (`BundledSQLiteDriver`).
-  - KSP must be wired per target: `kspAndroid`, `kspIosArm64`, `kspIosSimulatorArm64`.
-- **DataStore:** `androidx.datastore:datastore-preferences-core` in commonMain. The file path factory lives in androidMain/iosMain.
-- **Before writing code,** check the current official Room KMP docs for the transaction API. Do not copy Android-only APIs (`withTransaction`, `runInTransaction`) into commonMain.
-
-## Schema (spec §8)
-
-| Entity | Fields |
+| File | Role |
 |---|---|
-| `WalletEntity` (single row) | `usd: String`, `btc: String` (canonical decimals via `toCanonicalString()`), `revision: Long`, `epoch: Long` |
-| `TradeEntity` | `id` (unique = order intent ID), side, qty, price, notional, executedAt, quoteTimestamp, balances after, epoch |
-| `PortfolioSnapshotEntity` | price, valuation, timestamp, walletRevision |
-| `CandleEntity` | symbol, interval, openTime (composite PK), OHLCV strings, closed |
+| `core/database/MoMoneyDatabase.kt` | `@Database` v1, `exportSchema = true`, `expect object MoMoneyDatabaseConstructor`, `buildMoMoneyDatabase()` (bundled driver + IO) |
+| `src/{android,ios}Main/.../core/database/PlatformStorage.*.kt` | `androidDatabaseBuilder(context)`, `iosDatabaseBuilder()`, DataStore paths |
+| `data/trading/local/TradingEntities.kt`, `TradingDaos.kt` | `wallet` (id = 1), `trades` (unique `intentId`, `sequence`), `order_intents` (kept across resets), `portfolio_snapshot` (id = 1) |
+| `data/market/local/CandleEntity.kt` | `candles` (PK symbol+interval+openTime) + `CandleDao` |
+| `data/trading/mapper/TradingMappers.kt` | Entity ↔ domain; decimals as canonical TEXT (`toCanonicalString()`), never REAL |
+| `data/trading/repository/RoomTradingRepository.kt` | The only writer of wallet/ledger |
+| `data/preferences/*`, `data/session/*` | DataStore (`pref.*`, `session.*` keys); corrupt file → defaults |
+| `sharedLogic/schemas/` | Exported schema JSON, **checked in** |
 
-- Store decimals as **TEXT** canonical strings. Never use REAL.
-- Declare the database with `@ConstructedBy(AppDatabaseConstructor::class)` and `expect object AppDatabaseConstructor : RoomDatabaseConstructor<AppDatabase>`.
-- **Builders** are platform-specific (`getDatabaseBuilder()` in androidMain/iosMain) and must set:
-  - `.setDriver(BundledSQLiteDriver())`;
-  - `.setQueryCoroutineContext(Dispatchers.IO)` (use `Dispatchers.IO` from `kotlinx.coroutines.IO` on iOS).
-- **DAO rule:** DAO functions are `suspend` or return `Flow`. Blocking DAO calls are not allowed in KMP.
+## Invariants
 
-## `RoomTradingRepository` (replaces `MockTradingRepository`, same contract)
-
-Execute every order inside **one write transaction** (e.g. `useWriterConnection { it.immediateTransaction { … } }`; verify against the current docs):
-
-1. Return the existing result if the intent ID already exists (dedup).
-2. Re-read the wallet and check that the epoch has not changed (a reset during a pending order means reject).
-3. `PaperTradingEngine.apply(wallet, order, quote)`, the same pure engine used today.
-4. Write the wallet (with `revision + 1`), insert the trade and upsert the snapshot. All of it commits or none of it does.
-
-Further rules:
-- **Reset:** delete trades and snapshots, reinitialize the wallet with `epoch + 1`, in one transaction.
-- **Initialization:** create the wallet only if it is absent. Never reset it on startup or sign-in.
-- **Snapshots:** write them on trades and periodically (e.g. ≥30s). Never write on every tick.
-
-## DataStore
-
-`DataStoreSessionRepository` and `DataStorePreferencesRepository` implement the existing interfaces:
-- onboarding done, signed in, theme, default interval, haptics, confirm trades;
-- sign-out clears only the session flag and keeps the wallet.
+- **Execution = one `useWriterConnection { it.immediateTransaction { … } }`:** intent exists → `DUPLICATE_ORDER`; re-read wallet; epoch mismatch → `ACCOUNT_CHANGED`; `sequence = max + 1`; `PaperTradingEngine.apply`; save wallet, insert trade, insert intent, save snapshot. No network or quote fetch inside.
+- **Reads:** `invalidationTracker.createFlow("wallet", "trades")` → one `deferredTransaction` reading both, so wallet and ledger are never mismatched.
+- **Uncertain commit:** handled in `ExecuteTradeUseCase` by `tradeForIntent` under `NonCancellable`. Never auto-retry.
+- **Reset:** delete trades, wallet `initial(epoch + 1, revision + 1)`, cash snapshot; one transaction. Intents are kept, so a pre-reset intent stays a duplicate.
+- **Init:** `ensureWallet()` inserts only if absent. Never reset on startup or sign-in.
+- **Valuation checkpoints:** `RecordValuationCheckpointsUseCase` every 30 s with fresh quotes only; older checkpoints never overwrite newer.
+- **Migrations:** no `fallbackToDestructiveMigration`. Bump the version, add a `Migration`, commit the new schema JSON, and test it.
+- Do not use Android-only APIs (`withTransaction`, `runInTransaction`) in commonMain.
 
 ## Tests
 
-- **commonTest**, using an in-memory DB from the bundled driver where supported:
-  - dedup;
-  - insufficient funds roll back everything;
-  - reset increments the epoch;
-  - concurrent orders serialize.
-- **Android instrumentation:**
-  - persistence across process restart;
-  - transaction rollback on an injected failure.
+- `jvmTest` (real SQLite files via `TempDatabase` in `PersistenceSupport.kt`; use `runBlocking<Unit>`): `RoomTradingRepositoryTest` (init-once, exact ledger, rejections, dust, duplicate after reset, 25 concurrent orders, rollback → `STORAGE_FAILURE`, reset/epoch, checkpoints, reopen) and `StoragePersistenceTest` (DataStore restart, sign-out, candle cache prune).
+- `androidApp/src/androidTest/RoomTradingRepositoryDeviceTest`: reopen persistence and concurrent duplicates on a device.

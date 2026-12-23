@@ -12,7 +12,7 @@ MoMoney is a paper-trading simulator for BTC/USD built for the NEXT Ventures And
 
 | Path | Contents |
 |---|---|
-| `sharedLogic/src/commonMain/.../momoney/` | Pure Kotlin, organized as follows:<br>• `core/{decimal,format,time}`<br>• `domain/{model,repository,trading,usecase}`<br>• `data/mock` (Phase 1 fakes)<br>• `demo/` (Swift facade) |
+| `sharedLogic/src/commonMain/.../momoney/` | Pure Kotlin, organized as follows:<br>• `core/{decimal,format,time}`<br>• `domain/{model,repository,trading,usecase}`<br>• `data/{market,trading,session,preferences}` (Ktor, Room, DataStore)<br>• `core/{network,database,error,platform}`<br>• `data/mock` (fakes for tests and the demo build)<br>• `demo/` (Swift facade) |
 | `sharedLogic/src/commonTest/` | Shared tests: `kotlin.test` + `kotlinx-coroutines-test` |
 | `sharedLogic/src/{androidMain,iosMain}/` | Platform `actual`s only |
 | `androidApp/src/main/kotlin/.../momoney/` | Organized as follows:<br>• `core/designsystem/{theme,component,chart}`<br>• `core/di` (`AppContainer`, `appViewModel`)<br>• `core/navigation` (type-safe routes)<br>• `core/ui` (presentation mappers, formatters)<br>• `feature/<name>/` |
@@ -27,7 +27,7 @@ Package root: `com.workwithafridi.momoney` (the same in every module).
    - Screens and ViewModels depend only on repository **interfaces** (`domain/repository/Repositories.kt`) and use cases.
    - Never depend on implementations, DAOs, DTOs or HTTP clients.
 2. **commonMain is platform-pure.**
-   - Allowed: Kotlin stdlib, coroutines, bignum, and later Ktor, kotlinx-serialization, Room KMP and DataStore.
+   - Allowed: Kotlin stdlib, coroutines, bignum, Ktor, kotlinx-serialization, Room KMP (`androidx.room`, `androidx.sqlite`) and DataStore (`androidx.datastore`).
    - Not allowed: `android.*`, `androidx.*` UI/lifecycle, `java.*`/`javax.*`, Hilt or Compose.
 3. **UI is native per platform.**
    - Android uses Compose with Material 3.
@@ -100,6 +100,8 @@ Search for an existing implementation (`Grep`) before adding a helper, component
 
 ```bash
 ./gradlew :sharedLogic:testAndroidHostTest   # shared unit tests (runs commonTest on the JVM host)
+./gradlew :sharedLogic:jvmTest                # commonTest + Room/DataStore persistence tests
+./gradlew :androidApp:testDebugUnitTest       # ViewModel unit tests
 ./gradlew :androidApp:assembleDebug           # debug APK → androidApp/build/outputs/apk/debug/
 ./gradlew :androidApp:installDebug            # install on a running emulator/device
 ./gradlew :androidApp:lintDebug               # Android lint
@@ -130,7 +132,7 @@ bash scripts/verify.sh                        # purity check + tests + APK build
 
 ## Constraints
 
-- **Respect the current phase gate in `PROGRESS.md`.** Do not start Binance, Ktor, Room or DataStore work until the user instructs it.
+- **Respect the current phase gate in `PROGRESS.md`.** Do not start release signing or submission work until the user instructs it.
 - **Never commit or print secrets.**
   - Signing material goes in `keystore.properties` or `*.jks`, both gitignored.
   - Do not read signing files unless performing a release.

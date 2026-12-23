@@ -14,9 +14,14 @@ description: Use for any change touching money, quantities, prices, order valida
 | `PortfolioCalculator` | Total value, allocation, average cost, realized and unrealized P/L |
 | `MarketPolicies` | `PriceFreshnessPolicy` (5s), `MarketStatsCalculator` |
 | `ExecuteTradeUseCase` | Captures **one** immutable quote at confirmation; rejects unavailable or stale quotes |
-| `MockTradingRepository` | Atomic boundary (`Mutex`), dedup by intent ID, revision and epoch |
+| `RoomTradingRepository` | Production atomic boundary: one immediate transaction, dedup by intent ID, epoch guard, sequence (ADR-014). `MockTradingRepository` mirrors it with a `Mutex` for tests/demo |
+| `RecordValuationCheckpointsUseCase` | Persists the last fresh valuation for offline display |
 
-## Invariants (ADR-009); breaking one is a bug
+## Invariants (ADR-009, ADR-015); breaking one is a bug
+
+- Notionals are **exact** (no cent rounding) in the ledger and wallet; rounding happens only in display. A SELL of the **whole** BTC balance is allowed below $1 (dust liquidation).
+- Only a fresh WS trade quote (current generation, Live, ≤5 s monotonic) executes; REST prices never do.
+
 
 1. **Buy:** `qty = floor(usd / price, 8)` and `debit = qty × price` (exact, ≤ the requested USD). `usd ≥ debit`.
 2. **Sell:** `proceeds = qty × price`, and `qty ≤ btcBalance`.

@@ -10,7 +10,7 @@ description: Use when deciding where new logic belongs, adding a use case, repos
 ```
 androidApp feature (Screen → ViewModel) ──► domain (use cases, models, repository interfaces, trading)
 iosApp (View → ViewModel) ──► sharedLogic demo facade ──► domain
-data (mock now; Ktor/Room/DataStore later) ──implements──► domain/repository
+data (Ktor/Room/DataStore; mocks for tests and the demo build) ──implements──► domain/repository
 androidApp/core/di/AppContainer ──constructs──► data + use cases   (the only place implementations are named)
 ```
 
@@ -31,7 +31,7 @@ androidApp/core/di/AppContainer ──constructs──► data + use cases   (th
 ## Adding a use case or repository
 
 1. Define or extend the interface in `domain/repository/Repositories.kt`.
-2. Implement it in `data/` (the mock first if the UI phase needs it).
+2. Implement it in `data/` (production implementation plus a mock if tests or the demo build need one).
 3. Wire it once in `AppContainer` and inject it through `appViewModel { c, saved -> … }`.
 4. Test the use case with fakes in `commonTest`.
 
