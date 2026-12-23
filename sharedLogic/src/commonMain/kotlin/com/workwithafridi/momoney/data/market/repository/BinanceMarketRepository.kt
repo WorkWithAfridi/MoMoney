@@ -31,12 +31,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.timeout
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.withIndex
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -56,6 +58,12 @@ data class BinanceMarketConfig(
     val statsRetryMillis: Long = 15_000,
     /** `lastMessageAtMillis` is published at most this often to avoid recomposing on every frame. */
     val connectionPublishMillis: Long = 1_000,
+    /**
+     * A loss of connectivity must last this long before the socket is torn down and the state
+     * becomes Offline, so a network handover (Wi-Fi ↔ cellular) does not flash Offline. Kept well
+     * under the 5 s freshness limit: no quote older than that can execute during the grace.
+     */
+    val offlineGraceMillis: Long = 2_000,
     val autoStart: Boolean = true,
 )
 
@@ -160,7 +168,13 @@ class BinanceMarketRepository(
     // ---------- Connection lifecycle ----------
 
     private suspend fun runConnectionLifecycle() {
-        combine(foreground, network.isOnline, restartToken) { fg, online, token -> Triple(fg, online, token) }
+        // The first value applies immediately (a cold start offline shows Offline at once);
+        // later drops are debounced and cancelled if connectivity returns within the grace.
+        val online = network.isOnline
+            .withIndex()
+            .debounce { (index, isOnline) -> if (isOnline || index == 0) 0L else config.offlineGraceMillis }
+            .map { it.value }
+        combine(foreground, online, restartToken) { fg, isOnline, token -> Triple(fg, isOnline, token) }
             .distinctUntilChanged()
             .collectLatest { (isForeground, isOnline, _) ->
                 when {
@@ -173,11 +187,15 @@ class BinanceMarketRepository(
 
     private suspend fun connectWithBackoff() {
         var attempt = 0
+        // "Reconnecting" means an established connection dropped unexpectedly. Deliberate
+        // (re)starts — first launch, returning online or to the foreground, a manual reconnect —
+        // and failed attempts before any data arrived read as "Connecting".
+        var dropped = false
         while (true) {
             val generation = _connection.value.generation + 1
             _connection.update {
                 it.copy(
-                    state = if (everLive) ConnectionState.RECONNECTING else ConnectionState.CONNECTING,
+                    state = if (dropped) ConnectionState.RECONNECTING else ConnectionState.CONNECTING,
                     generation = generation,
                     reconnectAttempts = attempt,
                 )
@@ -199,7 +217,9 @@ class BinanceMarketRepository(
             }
             // A connection that delivered data was healthy: start the backoff from scratch.
             attempt = if (delivered) 1 else attempt + 1
-            _connection.update { it.copy(state = ConnectionState.RECONNECTING, reconnectAttempts = attempt, detail = reason) }
+            if (delivered) dropped = true
+            val retryState = if (dropped) ConnectionState.RECONNECTING else ConnectionState.CONNECTING
+            _connection.update { it.copy(state = retryState, reconnectAttempts = attempt, detail = reason) }
             delay(config.backoff.delayFor(attempt, random))
         }
     }

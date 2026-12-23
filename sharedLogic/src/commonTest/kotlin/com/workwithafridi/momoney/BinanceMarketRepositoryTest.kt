@@ -192,6 +192,9 @@ class BinanceMarketRepositoryTest {
         runCurrent()
         env.network.setOnline(false)
         runCurrent()
+        assertEquals(ConnectionState.LIVE, env.repo.connection.value.state, "within the handover grace")
+        advanceTimeBy(2_001)
+        runCurrent()
         assertEquals(ConnectionState.OFFLINE, env.repo.connection.value.state)
         assertIs<PriceFreshness.Stale>(env.freshness())
         advanceTimeBy(120_000)
@@ -201,6 +204,59 @@ class BinanceMarketRepositoryTest {
         env.network.setOnline(true)
         runCurrent()
         assertEquals(2, env.transport.connections.value.size)
+    }
+
+    @Test
+    fun briefConnectivityBlipDoesNotDropTheConnection() = runTest {
+        val env = env()
+        env.transport.latest.send(Frames.trade(1, "100"))
+        runCurrent()
+        val generation = env.repo.connection.value.generation
+        env.network.setOnline(false)
+        advanceTimeBy(1_000)
+        env.network.setOnline(true)
+        advanceTimeBy(5_000)
+        runCurrent()
+        assertEquals(1, env.transport.connections.value.size, "socket kept across a handover")
+        assertEquals(generation, env.repo.connection.value.generation)
+        assertEquals(ConnectionState.LIVE, env.repo.connection.value.state)
+    }
+
+    @Test
+    fun coldStartOfflineIsReportedImmediately() = runTest {
+        val time = SchedulerTime(testScheduler)
+        val network = ManualNetworkMonitor(initiallyOnline = false)
+        val repo = BinanceMarketRepository(
+            scope = backgroundScope,
+            rest = BinanceRestApi(createHttpClient(MockEngine { respond("", HttpStatusCode.ServiceUnavailable) }), time),
+            transport = FakeStreamTransport(),
+            cache = InMemoryCandleCache(),
+            time = time,
+            network = network,
+        )
+        runCurrent()
+        assertEquals(ConnectionState.OFFLINE, repo.connection.value.state)
+    }
+
+    @Test
+    fun failedAttemptsBeforeAnyDataReadAsConnecting() = runTest {
+        val env = env()
+        env.transport.latest.fail()
+        runCurrent()
+        assertEquals(ConnectionState.CONNECTING, env.repo.connection.value.state)
+        assertEquals(1, env.repo.connection.value.reconnectAttempts)
+    }
+
+    @Test
+    fun returningToTheForegroundReadsAsConnectingNotReconnecting() = runTest {
+        val env = env()
+        env.transport.latest.send(Frames.trade(1, "100"))
+        runCurrent()
+        env.repo.setForeground(false)
+        runCurrent()
+        env.repo.setForeground(true)
+        runCurrent()
+        assertEquals(ConnectionState.CONNECTING, env.repo.connection.value.state)
     }
 
     @Test
