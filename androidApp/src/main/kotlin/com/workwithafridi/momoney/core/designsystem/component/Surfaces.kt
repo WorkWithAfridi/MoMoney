@@ -27,6 +27,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -138,7 +140,11 @@ fun MoTag(text: String, color: Color, background: Color, modifier: Modifier = Mo
     }
 }
 
-/** Label/value line used in receipts, stats and details. */
+/**
+ * Label/value line used in receipts, stats and details. Label and value share one line when
+ * both fit; otherwise the label stacks above the value so neither is squeezed into a sliver
+ * (long values, narrow screens, large font scales).
+ */
 @Composable
 fun KeyValueRow(
     label: String,
@@ -147,22 +153,48 @@ fun KeyValueRow(
     valueColor: Color = MoTheme.colors.textPrimary,
     emphasize: Boolean = false,
 ) {
-    Row(
+    val base = if (emphasize) MoTheme.numbers.medium else MoTheme.numbers.body
+    Layout(
+        content = {
+            Text(label, style = MoTheme.type.bodyMedium, color = MoTheme.colors.textSecondary)
+            Text(
+                value,
+                // Money uses U+2212 for minus, so an ASCII hyphen means words or IDs ("on-device",
+                // "MM-DEMO-1"); tabular spacing would open wide gaps around it there.
+                style = if ('-' in value) base.copy(fontFeatureSettings = "lnum") else base,
+                color = valueColor,
+            )
+        },
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = Spacing.sm + 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, style = MoTheme.type.bodyMedium, color = MoTheme.colors.textSecondary, modifier = Modifier.weight(1f))
-        Spacer(Modifier.width(Spacing.md))
-        val base = if (emphasize) MoTheme.numbers.medium else MoTheme.numbers.body
-        Text(
-            value,
-            // Money uses U+2212 for minus, so an ASCII hyphen means words or IDs ("on-device",
-            // "MM-DEMO-1"); tabular spacing would open wide gaps around it there.
-            style = if ('-' in value) base.copy(fontFeatureSettings = "lnum") else base,
-            color = valueColor,
-        )
+            .padding(vertical = Spacing.sm + 2.dp)
+            .semantics(mergeDescendants = true) {},
+    ) { measurables, constraints ->
+        val labelMeasurable = measurables[0]
+        val valueMeasurable = measurables[1]
+        val width = constraints.maxWidth
+        val gap = Spacing.md.roundToPx()
+        val labelWidth = labelMeasurable.maxIntrinsicWidth(Constraints.Infinity)
+        val valueWidth = valueMeasurable.maxIntrinsicWidth(Constraints.Infinity)
+        val loose = Constraints(maxWidth = width)
+
+        if (labelWidth + gap + valueWidth <= width) {
+            val labelPlaceable = labelMeasurable.measure(loose)
+            val valuePlaceable = valueMeasurable.measure(Constraints(maxWidth = width - labelPlaceable.width - gap))
+            val height = maxOf(labelPlaceable.height, valuePlaceable.height)
+            layout(width, height) {
+                labelPlaceable.placeRelative(0, (height - labelPlaceable.height) / 2)
+                valuePlaceable.placeRelative(width - valuePlaceable.width, (height - valuePlaceable.height) / 2)
+            }
+        } else {
+            val labelPlaceable = labelMeasurable.measure(loose)
+            val valuePlaceable = valueMeasurable.measure(loose)
+            val stackGap = Spacing.xs.roundToPx()
+            layout(width, labelPlaceable.height + stackGap + valuePlaceable.height) {
+                labelPlaceable.placeRelative(0, 0)
+                valuePlaceable.placeRelative(0, labelPlaceable.height + stackGap)
+            }
+        }
     }
 }
 
