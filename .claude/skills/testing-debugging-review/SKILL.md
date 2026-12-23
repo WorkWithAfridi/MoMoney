@@ -12,7 +12,7 @@ description: Use when writing tests, diagnosing a failure or crash, or reviewing
 | Shared unit tests (domain, data, mock repositories) | `sharedLogic/src/commonTest/kotlin/com/workwithafridi/momoney/` | `./gradlew :sharedLogic:testAndroidHostTest` |
 | Room/DataStore persistence tests | `sharedLogic/src/jvmTest/` (JVM test host, real SQLite files) | `./gradlew :sharedLogic:jvmTest` |
 | Android ViewModel unit tests | `androidApp/src/test/` (`TradeViewModelTest`: `Dispatchers.setMain`, virtual time drives the freshness clock) | `./gradlew :androidApp:testDebugUnitTest` |
-| Compose UI tests / Room instrumentation | `androidApp/src/androidTest/` (`AppSmokeTest`, `RoomTradingRepositoryDeviceTest`) | `./gradlew :androidApp:connectedDebugAndroidTest` (needs an emulator) |
+| Compose journeys / Room instrumentation | `androidApp/src/androidTest/` (`UserJourneyTest`, `AppSmokeTest`, `RoomTradingRepositoryDeviceTest`) | `./gradlew :androidApp:connectedDebugAndroidTest` (emulator; set `ANDROID_SERIAL` if a phone is also attached — the task uninstalls the app) |
 
 **Helpers** in `TestSupport.kt`:
 - `dec("1.23")` builds a decimal;
@@ -67,3 +67,10 @@ description: Use when writing tests, diagnosing a failure or crash, or reviewing
 - [ ] **Tests and verification:** tests added for the logic, `scripts/verify.sh` passes, and the report only claims what was run.
 
 Report findings in order of severity, each with `file:line` and a concrete failure scenario.
+
+## Android journey tests
+
+- `MoMoneyTestRunner` starts `TestMoMoneyApplication`. A test calls `TestGraph.install(context)` before launching `MainActivity` and `TestGraph.uninstall()` after; the graph uses in-memory Room, a temp DataStore file, the real use cases and `FakeMarketRepository` (fixed $50,000, `setState(...)` for offline/stale).
+- Drive screens through `JourneyRobot`. It matches on the **merged** semantics tree; rolling amounts are content descriptions (use `shows`/`waitForText`), keypad keys are content descriptions ("Decimal point", "Delete").
+- On a timeout the robot logs the semantics tree under logcat tag `JOURNEY`.
+

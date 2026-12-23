@@ -148,3 +148,38 @@ Format: `ADR-NNN · date · title`, then **Decision / Why / Consequences**.
 - **Decision:** `BuildConfig.DEMO_DATA` is false by default and always false in release. A debug build opts in with `-Pmomoney.demoData=true`, which wires the mock market, in-memory repositories and `DemoTools`. Production wiring uses Binance, Room and DataStore, and `demoTools` is null.
 - **Why:** Spec rule: simulated data must never be presented as live. ADR-006 required `DemoTools` to be absent in production.
 - **Consequences:** The "Simulated data" badge, "Demo feed" labels and the About copy derive from the data source, so they stay correct in both modes.
+
+### ADR-019 · 2026-12-23 · Cash-only valuation is exact, not stale
+- **Decision:** `Valuation.CashOnly` is used when the wallet holds 0 BTC and there is no fresh price. The UI shows "All cash · exact value" with an "Exact" chip in a neutral tone.
+- **Why:** USD needs no market price, so labelling an all-cash portfolio "stale" while offline was misleading.
+- **Consequences:** With a fresh price an all-cash portfolio is still `Live`. `Stale` and `Unavailable` now apply only when BTC is held.
+
+### ADR-020 · 2026-12-23 · Connection state semantics and a 2 s offline grace
+- **Decision:**
+  - `RECONNECTING` means an unexpected drop of a stream that had delivered data. Failed first attempts, cold starts and returning to the foreground read as `CONNECTING`.
+  - Going offline is applied after a 2 s debounce, so a brief connectivity blip during a network handover does not tear down a working socket. The first value (cold start offline) applies immediately.
+- **Why:** Phase 2 showed "Reconnecting" for normal starts and flickered to Offline on handovers.
+- **Consequences:** The offline banner appears up to 2 s after connectivity is lost. Price freshness (5 s) still gates trading in that window, so no stale price can execute.
+
+### ADR-021 · 2026-12-23 · Injectable AppContainer and an instrumented test graph
+- **Decision:** `AppContainer` takes its repositories, clock and scope through the constructor; `AppContainer.create()` chooses production or the debug demo wiring. `MoMoneyApplication.container` is `open`. A custom runner (`MoMoneyTestRunner`) installs `TestMoMoneyApplication`, which can swap in a `TestGraph` built on real in-memory Room, real DataStore and real use cases, with a deterministic `FakeMarketRepository` at $50,000.
+- **Why:** Journey tests must run the real persistence and trading code without the network, and must not depend on live prices.
+- **Consequences:** No DI framework is added. Tests that don't install a graph (`AppSmokeTest`) still exercise production wiring.
+
+### ADR-022 · 2026-12-23 · No backup or device transfer of app data
+- **Decision:** `allowBackup="false"`, `fullBackupContent="false"`, and `data_extraction_rules.xml` excluding every domain from cloud backup and device-to-device transfer.
+- **Why:** The app promises the wallet stays on the device. Android 12+ ignores `allowBackup` for device-to-device transfer, so explicit rules are needed.
+- **Consequences:** Reinstalling or changing phones starts a fresh $10,000 account.
+
+### ADR-023 · 2026-12-23 · Release build: R8 + resource shrinking, version 1.0.0, local signing
+- **Decision:**
+  - `isMinifyEnabled` and `isShrinkResources` are on for release (APK 28 MB debug → 6.6 MB release). No extra keep rules were needed: the app uses kotlinx-serialization (compile-time), Room (generated code) and no reflection.
+  - `versionCode = 1`, `versionName = "1.0.0"`.
+  - Release signing reads the gitignored `keystore.properties` (store file, alias, passwords) only if it exists. Without it, `assembleRelease` produces an unsigned APK.
+- **Why:** Smaller download and faster start; signing material must never be committed.
+- **Consequences:** AGP 9.3.1's bundled R8 predates Kotlin 2.5 and prints 49 "error occurred when parsing kotlin metadata" warnings. They are informational (no rule depends on Kotlin metadata) and the release build was verified end to end on an emulator. They disappear with an AGP upgrade, which needs the user's approval. Losing the `.jks` means updates can't be signed with the same key.
+
+### ADR-024 · 2026-12-23 · Signed percent display follows the amount
+- **Decision:** `MoneyFormat.percent(signed = true)` keeps the direction of a non-zero value that rounds to zero ("−0.00%"); exact zero is "0.00%". Next to a USD amount that rounds to $0.00, the percentage shows "0.00%".
+- **Why:** "−$0.31  0.00%" read as a contradiction; a red badge with an unsigned zero was confusing.
+- **Consequences:** The amount, the percentage, the tone and the arrow always agree.

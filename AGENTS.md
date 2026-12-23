@@ -105,6 +105,8 @@ Search for an existing implementation (`Grep`) before adding a helper, component
 ./gradlew :androidApp:assembleDebug           # debug APK → androidApp/build/outputs/apk/debug/
 ./gradlew :androidApp:installDebug            # install on a running emulator/device
 ./gradlew :androidApp:lintDebug               # Android lint
+./gradlew :androidApp:connectedDebugAndroidTest  # Compose journeys + Room on device (emulator only; uninstalls the app)
+./gradlew :androidApp:assembleRelease         # R8-minified release APK, signed if keystore.properties exists
 bash scripts/verify.sh                        # purity check + tests + APK build (the standard gate)
 ```
 
