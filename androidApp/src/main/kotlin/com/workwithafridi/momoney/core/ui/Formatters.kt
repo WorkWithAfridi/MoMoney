@@ -46,3 +46,7 @@ object DateFormats {
         }
     }
 }
+
+/** "1 trade", "2 trades". English-only, like the rest of the app's copy. */
+fun countOf(count: Int, singular: String, plural: String = "${singular}s"): String =
+    "$count ${if (count == 1) singular else plural}"

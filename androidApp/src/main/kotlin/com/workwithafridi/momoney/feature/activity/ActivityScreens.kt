@@ -303,7 +303,7 @@ private fun ActivityListPreview() = MoMoneyTheme(darkTheme = false) {
         ActivityUiState(
             isLoading = false,
             hasAnyTrades = true,
-            summary = "2 trades · 1 buys · 1 sells",
+            summary = "2 trades · 1 buy · 1 sell",
             groups = listOf(
                 ActivityGroup(
                     "Today",

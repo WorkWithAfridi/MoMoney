@@ -172,7 +172,7 @@ fun ProfileContent(
         )
         ProfileDialog.Reset -> ConfirmationDialog(
             title = "Reset paper account?",
-            message = "This restores your balance to \$10,000.00 USD and 0 BTC, and permanently deletes all ${state.tradeCount} trades from your history.",
+            message = "This restores your balance to \$10,000.00 USD and 0 BTC, and permanently deletes ${if (state.tradeCount == 1) "your only trade" else "all ${state.tradeCount} trades"} from your history.",
             confirmLabel = "Reset account",
             destructive = true,
             icon = Icons.Rounded.RestartAlt,

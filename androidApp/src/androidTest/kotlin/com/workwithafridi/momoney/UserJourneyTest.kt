@@ -100,7 +100,7 @@ class UserJourneyTest {
         assertEquals("0", afterSell.wallet.btc.toStringExpanded())
 
         robot.tab("Activity")
-        robot.waitForText("2 trades · 1 buys · 1 sells")
+        robot.waitForText("2 trades · 1 buy · 1 sell")
     }
 
     @Test

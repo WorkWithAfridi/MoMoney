@@ -8,6 +8,7 @@ import androidx.navigation.toRoute
 import com.workwithafridi.momoney.core.format.MoneyFormat
 import com.workwithafridi.momoney.core.navigation.TradeDetailRoute
 import com.workwithafridi.momoney.core.ui.DateFormats
+import com.workwithafridi.momoney.core.ui.countOf
 import com.workwithafridi.momoney.domain.model.AccountState
 import com.workwithafridi.momoney.domain.model.MarketDataSource
 import com.workwithafridi.momoney.domain.model.Trade
@@ -90,7 +91,11 @@ class ActivityViewModel(trading: TradingRepository, private val savedState: Save
             filter = filter,
             groups = groups,
             hasAnyTrades = account.trades.isNotEmpty(),
-            summary = "${account.trades.size} trades · $buys buys · ${account.trades.size - buys} sells",
+            summary = listOf(
+                countOf(account.trades.size, "trade"),
+                countOf(buys, "buy"),
+                countOf(account.trades.size - buys, "sell"),
+            ).joinToString(" · "),
             isLoading = false,
         )
     }
