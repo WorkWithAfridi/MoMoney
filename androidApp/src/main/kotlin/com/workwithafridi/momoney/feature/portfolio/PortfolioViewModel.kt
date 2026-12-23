@@ -30,7 +30,15 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 @Immutable
-data class ValuationUi(val label: String, val tone: StatusTone, val isLive: Boolean)
+data class ValuationUi(
+    val label: String,
+    /** Short form for the top-bar indicator. */
+    val chip: String,
+    val tone: StatusTone,
+    /** True when the figure is current (live price, or exact cash): no dimming or warning. */
+    val isCurrent: Boolean,
+    val pulsing: Boolean = false,
+)
 
 @Immutable
 data class PortfolioUiState(
@@ -39,7 +47,7 @@ data class PortfolioUiState(
     val totalPnl: String? = null,
     val totalPnlPercent: String? = null,
     val pnlTrend: Trend = Trend.Flat,
-    val valuation: ValuationUi = ValuationUi("Loading", StatusTone.Neutral, false),
+    val valuation: ValuationUi = ValuationUi("Loading", "Loading", StatusTone.Neutral, isCurrent = false),
     val usdBalance: String = "",
     val btcBalance: String = "",
     val btcValue: String? = null,
@@ -55,9 +63,13 @@ data class PortfolioUiState(
 )
 
 fun Valuation.toUi(): ValuationUi = when (this) {
-    is Valuation.Live -> ValuationUi("Live valuation", StatusTone.Positive, true)
-    is Valuation.Stale -> ValuationUi("As of ${DateFormats.timeWithSeconds(priceTimestampMillis)} · stale", StatusTone.Warning, false)
-    Valuation.Unavailable -> ValuationUi("Valuation unavailable", StatusTone.Negative, false)
+    is Valuation.Live -> ValuationUi("Live valuation", "Live", StatusTone.Positive, isCurrent = true, pulsing = true)
+    Valuation.CashOnly -> ValuationUi("All cash · exact value", "Exact", StatusTone.Neutral, isCurrent = true)
+    is Valuation.Stale -> {
+        val time = DateFormats.timeWithSeconds(priceTimestampMillis)
+        ValuationUi("As of $time · stale", "As of $time", StatusTone.Warning, isCurrent = false)
+    }
+    Valuation.Unavailable -> ValuationUi("Valuation unavailable", "Unavailable", StatusTone.Negative, isCurrent = false)
 }
 
 class PortfolioViewModel(

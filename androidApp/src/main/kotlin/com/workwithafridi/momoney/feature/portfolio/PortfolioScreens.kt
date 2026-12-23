@@ -93,9 +93,9 @@ fun PortfolioContent(
                 title = { Text("Portfolio", style = MoTheme.type.titleLarge) },
                 actions = {
                     ConnectionIndicator(
-                        state.valuation.label.substringBefore(" ·").let { if (state.valuation.isLive) "Live" else it },
+                        state.valuation.chip,
                         state.valuation.tone,
-                        state.valuation.isLive,
+                        state.valuation.pulsing,
                         onClick = onOpenDiagnostics,
                         modifier = Modifier.padding(end = Spacing.sm),
                     )
@@ -192,7 +192,7 @@ private fun TotalValueModule(state: PortfolioUiState, modifier: Modifier = Modif
             else -> AmountText(
                 state.totalValue,
                 style = MoTheme.numbers.hero,
-                color = if (state.valuation.isLive) MoTheme.colors.textPrimary else MoTheme.colors.textSecondary,
+                color = if (state.valuation.isCurrent) MoTheme.colors.textPrimary else MoTheme.colors.textSecondary,
                 roll = true,
             )
         }
@@ -204,7 +204,7 @@ private fun TotalValueModule(state: PortfolioUiState, modifier: Modifier = Modif
                 Text("all time", style = MoTheme.type.labelMedium, color = MoTheme.colors.textTertiary)
             }
         }
-        AnimatedVisibility(!state.valuation.isLive && !state.isLoading) {
+        AnimatedVisibility(!state.valuation.isCurrent && !state.isLoading) {
             Text(
                 state.valuation.label,
                 style = MoTheme.type.bodySmall,
@@ -320,7 +320,7 @@ private fun PortfolioPreview() = MoMoneyTheme(darkTheme = true) {
             totalPnl = "+\$412.87",
             totalPnlPercent = "+4.13%",
             pnlTrend = Trend.Up,
-            valuation = ValuationUi("Live valuation", com.workwithafridi.momoney.core.designsystem.component.StatusTone.Positive, true),
+            valuation = ValuationUi("Live valuation", "Live", com.workwithafridi.momoney.core.designsystem.component.StatusTone.Positive, isCurrent = true, pulsing = true),
             usdBalance = "\$3,412.20",
             btcBalance = "0.07427800 BTC",
             btcValue = "\$7,000.67",

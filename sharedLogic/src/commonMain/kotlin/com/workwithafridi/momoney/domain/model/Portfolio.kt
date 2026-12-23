@@ -7,6 +7,12 @@ sealed interface Valuation {
     data class Live(val priceTimestampMillis: Long) : Valuation
     data class Stale(val priceTimestampMillis: Long) : Valuation
     data object Unavailable : Valuation
+
+    /**
+     * No BTC is held, so the value is the cash balance: exact without any market price. Used
+     * when the price is stale or missing, so an offline all-cash account is not flagged stale.
+     */
+    data object CashOnly : Valuation
 }
 
 data class PortfolioSnapshot(

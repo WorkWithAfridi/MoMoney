@@ -81,7 +81,7 @@ class ProductionRulesTest {
         assertDecimalEquals("10000", snapshot.totalValue)
         assertDecimalEquals("0", snapshot.btcValue)
         assertDecimalEquals("0", snapshot.totalPnl)
-        assertEquals(Valuation.Unavailable, snapshot.valuation)
+        assertEquals(Valuation.CashOnly, snapshot.valuation, "cash needs no price: exact, not unavailable")
 
         val holding = PortfolioCalculator.calculate(DemoFixtures.populatedAccount(), null, PriceFreshness.Unavailable)
         assertNull(holding.totalValue, "BTC without a price is unknown, never zero")
@@ -129,6 +129,24 @@ class ProductionRulesTest {
             TradeResult.Rejected(RejectionReason.ACCOUNT_CHANGED),
             trading.executeMarketOrder(MarketOrder("x", TradeSide.BUY, dec("10"), AmountUnit.USD, accountEpoch = 0), quote),
         )
+    }
+
+    @Test
+    fun cashOnlyPortfolioIsExactWhileOfflineOrStale() = runTest {
+        val cashAfterRoundTrip = DemoFixtures.freshAccount() // no BTC: value is exactly the cash
+        val checkpoint = ValuationCheckpoint(0, 0, dec("90000"), null, null, valuedAtMillis = 1_234)
+        val trading = object : TradingRepository by MockTradingRepository(time, cashAfterRoundTrip, processingDelayMillis = 0) {
+            override val lastValuation: StateFlow<ValuationCheckpoint?> = MutableStateFlow(checkpoint)
+        }
+        val offline = StubMarket(null, live().copy(state = ConnectionState.OFFLINE))
+        val portfolio = ObservePortfolioUseCase(trading, ObserveMarketStatusUseCase(offline, time, policy, sampleMillis = 0)).invoke().first()
+        assertEquals(Valuation.CashOnly, portfolio.valuation)
+        assertDecimalEquals("10000", portfolio.totalValue)
+
+        val stale = PortfolioCalculator.calculate(cashAfterRoundTrip, Quote(dec("90000"), 0, MarketDataSource.BINANCE), PriceFreshness.Stale(9_000))
+        assertEquals(Valuation.CashOnly, stale.valuation)
+        val live = PortfolioCalculator.calculate(cashAfterRoundTrip, Quote(dec("90000"), 7, MarketDataSource.BINANCE), PriceFreshness.Fresh(0))
+        assertEquals(Valuation.Live(7), live.valuation, "with a live feed, cash-only still reads as live")
     }
 
     @Test

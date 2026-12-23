@@ -33,6 +33,8 @@ object PortfolioCalculator {
             Decimals.divide(it * Decimals.ONE_HUNDRED, cost.basis)
         }
         val valuation = when {
+            quote != null && freshness is PriceFreshness.Fresh -> Valuation.Live(quote.timestampMillis)
+            wallet.btc.signum() == 0 -> Valuation.CashOnly
             quote == null -> Valuation.Unavailable
             freshness is PriceFreshness.Fresh -> Valuation.Live(quote.timestampMillis)
             else -> Valuation.Stale(quote.timestampMillis)
