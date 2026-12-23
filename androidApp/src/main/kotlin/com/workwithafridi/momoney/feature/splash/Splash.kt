@@ -29,6 +29,7 @@ import com.workwithafridi.momoney.core.designsystem.theme.Motion
 import com.workwithafridi.momoney.core.designsystem.theme.Spacing
 import com.workwithafridi.momoney.core.di.appViewModel
 import com.workwithafridi.momoney.domain.repository.SessionRepository
+import com.workwithafridi.momoney.domain.repository.TradingRepository
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -38,13 +39,18 @@ import kotlinx.coroutines.launch
 enum class SplashDestination { Onboarding, SignIn, Main }
 
 /** Restores the local session, holds the brand moment briefly, then routes. */
-class SplashViewModel(private val session: SessionRepository, minimumDisplayMillis: Long = 900L) : ViewModel() {
+class SplashViewModel(
+    private val session: SessionRepository,
+    private val trading: TradingRepository,
+    minimumDisplayMillis: Long = 900L,
+) : ViewModel() {
     private val _destination = Channel<SplashDestination>(Channel.CONFLATED)
     val destination = _destination.receiveAsFlow()
 
     init {
         viewModelScope.launch {
             val state = session.session.first { it.isLoaded }
+            trading.account.first { it.isLoaded } // database initialised (wallet exists)
             delay(minimumDisplayMillis)
             _destination.send(
                 when {
@@ -59,7 +65,7 @@ class SplashViewModel(private val session: SessionRepository, minimumDisplayMill
 
 @Composable
 fun SplashScreen(onFinished: (SplashDestination) -> Unit) {
-    val viewModel = appViewModel { c, _ -> SplashViewModel(c.sessionRepository) }
+    val viewModel = appViewModel { c, _ -> SplashViewModel(c.sessionRepository, c.tradingRepository) }
     LaunchedEffect(viewModel) { viewModel.destination.collect(onFinished) }
     SplashContent()
 }

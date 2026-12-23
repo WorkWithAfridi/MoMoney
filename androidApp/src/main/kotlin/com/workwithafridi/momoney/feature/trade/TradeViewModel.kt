@@ -88,6 +88,8 @@ private data class Form(
     val step: TradeStep = TradeStep.Edit,
     val selectedPercent: Int? = null,
     val intentId: String? = null,
+    /** Account epoch the intent was created against; a reset in between rejects the order. */
+    val intentEpoch: Int? = null,
 )
 
 class TradeViewModel(
@@ -128,7 +130,9 @@ class TradeViewModel(
             TradeAction.Clear -> updateForm { it.copy(input = "", selectedPercent = null, intentId = null) }
             is TradeAction.Percent -> applyPercent(action.index)
             TradeAction.Submit -> if (state.value.canSubmit) {
-                if (confirmTrades) updateForm { it.copy(step = TradeStep.Review, intentId = it.intentId ?: newIntent()) } else execute()
+                if (confirmTrades) {
+                    updateForm { it.copy(step = TradeStep.Review, intentId = it.intentId ?: newIntent(), intentEpoch = latestAccount.wallet.epoch) }
+                } else execute()
             }
             TradeAction.Confirm -> execute()
             TradeAction.BackToEdit -> updateForm { it.copy(step = TradeStep.Edit) }
@@ -140,9 +144,11 @@ class TradeViewModel(
         if (current.step == TradeStep.Processing) return // duplicate tap guard
         val amount = Decimals.parseOrNull(current.input) ?: return
         val intent = current.intentId ?: newIntent()
+        val epoch = current.intentEpoch ?: latestAccount.wallet.epoch
         updateForm { it.copy(step = TradeStep.Processing, intentId = intent) }
         viewModelScope.launch {
-            val result = executeTrade(MarketOrder(intent, current.side, amount, current.unit))
+            // Success is only shown after the repository reports a committed transaction.
+            val result = executeTrade(MarketOrder(intent, current.side, amount, current.unit, accountEpoch = epoch))
             updateForm {
                 when (result) {
                     is TradeResult.Filled -> it.copy(step = TradeStep.Success(result.trade.toReceipt()), intentId = null)

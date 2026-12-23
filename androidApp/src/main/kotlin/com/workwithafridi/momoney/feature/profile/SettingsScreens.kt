@@ -43,6 +43,7 @@ import com.workwithafridi.momoney.core.designsystem.component.SettingsGroup
 import com.workwithafridi.momoney.core.designsystem.component.SettingsSwitchRow
 import com.workwithafridi.momoney.core.designsystem.theme.MoTheme
 import com.workwithafridi.momoney.core.designsystem.theme.Spacing
+import com.workwithafridi.momoney.core.di.LocalAppContainer
 import com.workwithafridi.momoney.core.di.appViewModel
 import com.workwithafridi.momoney.core.ui.LocalSnackbarHostState
 import com.workwithafridi.momoney.data.mock.DemoMarketScenario
@@ -119,7 +120,8 @@ fun SettingsScreen(onBack: () -> Unit) {
             )
         }
         Text(
-            "In this preview build preferences are kept in memory for the current session.",
+            if (LocalAppContainer.current.isDemoData) "Demo build: preferences are kept in memory for this session."
+            else "Preferences are saved on this device.",
             style = MoTheme.type.bodySmall,
             color = MoTheme.colors.textTertiary,
         )
@@ -196,6 +198,15 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
 
 @Composable
 fun AboutScreen(onBack: () -> Unit) {
+    val isDemoData = LocalAppContainer.current.isDemoData
+    val marketDisclaimer = if (isDemoData) {
+        "In this demo build, prices and charts come from an on-device simulation and are clearly labelled as such; " +
+            "they do not reflect the real market."
+    } else {
+        "Prices come from Binance's public BTCUSDT market data (shown as BTC/USD, treating USDT as US dollars). " +
+            "Orders fill locally at the latest live trade price, with no fees or slippage, so results can differ " +
+            "from a real exchange."
+    }
     DetailScaffold("About MoMoney", onBack) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(Spacing.lg))
@@ -208,9 +219,8 @@ fun AboutScreen(onBack: () -> Unit) {
         }
         MoCard {
             KeyValueRow("Version", "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
-            KeyValueRow("Market data (this build)", "Simulated on-device feed")
-            KeyValueRow("Market data (planned)", "Binance public BTCUSDT")
-            KeyValueRow("Pair", "BTCUSDT shown as BTC/USD")
+            KeyValueRow("Market data", if (isDemoData) "Simulated on-device feed (demo build)" else "Binance public market data")
+            KeyValueRow("Pair", "BTCUSDT shown as BTC/USD (USDT ≈ USD)")
             KeyValueRow("Fees & slippage", "None simulated")
             KeyValueRow("Storage", "On this device only")
         }
@@ -218,9 +228,8 @@ fun AboutScreen(onBack: () -> Unit) {
             Text(
                 "MoMoney is a paper trading simulator built for learning and demonstration. All balances, orders and " +
                     "profits are virtual and have no monetary value. No real cryptocurrency is bought or sold, and no " +
-                    "orders are sent to any exchange.\n\nIn this preview build, prices and charts come from an on-device " +
-                    "simulation and are clearly labelled as such; they do not reflect the real market. Nothing in this " +
-                    "app is investment, financial or trading advice.",
+                    "orders are sent to any exchange.\n\n" + marketDisclaimer + " Nothing in this app is investment, " +
+                    "financial or trading advice.",
                 style = MoTheme.type.bodyMedium,
                 color = MoTheme.colors.textSecondary,
                 modifier = Modifier.padding(Spacing.lg),

@@ -30,8 +30,9 @@ class MainActivity : ComponentActivity() {
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
         val container = (application as MoMoneyApplication).container
-        // Keep the system splash only until the local session has been restored.
-        splash.setKeepOnScreenCondition { !container.sessionRepository.session.value.isLoaded }
+        // Keep the system splash until session, preferences and wallet are read from disk, so
+        // the first frame never shows a default theme or placeholder balance.
+        splash.setKeepOnScreenCondition { !container.isRestored }
 
         setContent {
             CompositionLocalProvider(LocalAppContainer provides container) {

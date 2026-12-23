@@ -155,7 +155,7 @@ fun ConnectionIndicator(
     }
 }
 
-/** Persistent marker that the app uses virtual money (and, in this build, simulated prices). */
+/** Marker shown whenever prices come from the simulated demo feed instead of Binance. */
 @Composable
 fun SimulatedBadge(text: String = "Simulated data", modifier: Modifier = Modifier) {
     MoTag(text, color = MoTheme.colors.warning, background = MoTheme.colors.warningMuted, modifier = modifier, icon = Icons.Rounded.Science)
