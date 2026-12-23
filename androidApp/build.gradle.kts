@@ -61,7 +61,7 @@ android {
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 1
-        versionName = "0.1.0-ui-preview"
+        versionName = "1.0.0"
         testInstrumentationRunner = "com.workwithafridi.momoney.support.MoMoneyTestRunner"
         buildConfigField("boolean", "DEMO_DATA", "false")
     }
@@ -78,7 +78,9 @@ android {
         release {
             // Production builds can never use the simulated feed.
             buildConfigField("boolean", "DEMO_DATA", "false")
-            isMinifyEnabled = false
+            // R8 + resource shrinking, verified on device (networking, serialization, Room, startup).
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
