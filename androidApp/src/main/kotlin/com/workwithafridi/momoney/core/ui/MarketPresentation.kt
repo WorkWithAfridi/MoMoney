@@ -27,7 +27,8 @@ fun MarketStatus.toConnectionUi(): ConnectionUi {
     return when (connection.state) {
         ConnectionState.CONNECTING -> ConnectionUi("Connecting…", StatusTone.Neutral, pulsing = true)
         ConnectionState.RECONNECTING -> ConnectionUi("Reconnecting…", StatusTone.Warning, pulsing = true)
-        ConnectionState.DISCONNECTED -> ConnectionUi("Offline", StatusTone.Negative, pulsing = false)
+        ConnectionState.DISCONNECTED -> ConnectionUi("Disconnected", StatusTone.Negative, pulsing = false)
+        ConnectionState.OFFLINE -> ConnectionUi("Offline", StatusTone.Negative, pulsing = false)
         ConnectionState.LIVE -> when (val f = freshness) {
             is PriceFreshness.Fresh -> ConnectionUi("$feed · Live", StatusTone.Positive, pulsing = true)
             is PriceFreshness.Stale -> ConnectionUi("Stale · ${f.ageMillis / 1000}s", StatusTone.Warning, pulsing = false)
@@ -37,9 +38,21 @@ fun MarketStatus.toConnectionUi(): ConnectionUi {
 }
 
 fun MarketStatus.toAlertUi(): MarketAlertUi? = when {
-    connection.state == ConnectionState.DISCONNECTED && quote == null -> MarketAlertUi(
+    connection.state == ConnectionState.OFFLINE && quote == null -> MarketAlertUi(
         "You're offline",
-        "No market price is available. Trading is paused until the feed reconnects.",
+        "Connect to the internet to load live prices. Trading is paused.",
+        StatusTone.Negative,
+        canReconnect = false,
+    )
+    connection.state == ConnectionState.OFFLINE -> MarketAlertUi(
+        "You're offline",
+        "Showing the last price from ${DateFormats.timeWithSeconds(quote!!.timestampMillis)}. Trading resumes when you're back online.",
+        StatusTone.Negative,
+        canReconnect = false,
+    )
+    connection.state == ConnectionState.DISCONNECTED && quote == null -> MarketAlertUi(
+        "Market feed unavailable",
+        connection.detail?.let { "$it Trading is paused until the feed reconnects." } ?: "No market price is available. Trading is paused until the feed reconnects.",
         StatusTone.Negative,
         canReconnect = true,
     )
@@ -94,4 +107,6 @@ fun RejectionReason.userMessage(): String = when (this) {
     RejectionReason.PRICE_UNAVAILABLE -> "No market price is available right now."
     RejectionReason.STALE_PRICE -> "The market price is out of date. Trading resumes when the feed is live."
     RejectionReason.DUPLICATE_ORDER -> "This order was already submitted."
+    RejectionReason.ACCOUNT_CHANGED -> "Your account was reset after this order was prepared. Nothing was traded."
+    RejectionReason.STORAGE_FAILURE -> "The order couldn't be saved on this device. No funds were moved."
 }

@@ -2,7 +2,10 @@ package com.workwithafridi.momoney.domain.model
 
 import com.ionspin.kotlin.bignum.decimal.BigDecimal
 
-/** The single market MoMoney trades. Binance BTCUSDT, presented as BTC/USD. */
+/**
+ * The single market MoMoney trades: Binance spot BTCUSDT, presented as BTC/USD.
+ * USDT is treated as 1:1 with USD for presentation, as the assessment specifies (ADR-016).
+ */
 object TradingPair {
     const val SYMBOL = "BTCUSDT"
     const val BASE = "BTC"
@@ -11,6 +14,7 @@ object TradingPair {
     const val ASSET_NAME = "Bitcoin"
 }
 
+/** [label] doubles as the Binance interval code (`1m`, `5m`, `15m`, `1h`). */
 enum class CandleInterval(val label: String, val durationMillis: Long) {
     ONE_MINUTE("1m", 60_000L),
     FIVE_MINUTES("5m", 5 * 60_000L),
@@ -23,7 +27,10 @@ enum class CandleInterval(val label: String, val durationMillis: Long) {
     }
 }
 
-/** One OHLCV candlestick. Prices are exact decimals; [openTimeMillis] is the bucket start. */
+/**
+ * One OHLCV candlestick. Prices are exact decimals; [openTimeMillis] is the bucket start and
+ * the candle's identity within its interval. The close time is `open + duration − 1`.
+ */
 data class Candle(
     val openTimeMillis: Long,
     val open: BigDecimal,
@@ -42,14 +49,36 @@ enum class MarketDataSource(val displayName: String) {
     BINANCE("Binance public market data"),
 }
 
-/** A single trade-price observation. Immutable: execution captures exactly one of these. */
+/**
+ * A single trade-price observation. Immutable: execution captures exactly one of these.
+ *
+ * @param timestampMillis wall-clock time the quote was received on this device.
+ * @param receivedAtElapsedMillis monotonic receipt time ([com.workwithafridi.momoney.core.time.TimeProvider.elapsedMillis]),
+ *   used for freshness so device clock changes cannot make a stale price look fresh.
+ * @param exchangeTimeMillis the exchange's trade time, kept for provenance only.
+ * @param marketTradeId the exchange trade ID, when the quote came from a trade event.
+ * @param connectionGeneration the stream connection that delivered it; quotes from an older
+ *   connection are never executable.
+ */
 data class Quote(
     val price: BigDecimal,
     val timestampMillis: Long,
     val source: MarketDataSource,
+    val receivedAtElapsedMillis: Long = timestampMillis,
+    val exchangeTimeMillis: Long? = null,
+    val marketTradeId: Long? = null,
+    val connectionGeneration: Long = 0,
 )
 
-enum class ConnectionState { CONNECTING, LIVE, RECONNECTING, DISCONNECTED }
+enum class ConnectionState {
+    CONNECTING,
+    LIVE,
+    RECONNECTING,
+    /** The stream is down (error, server close or paused in the background). */
+    DISCONNECTED,
+    /** The device reports no network; no reconnect attempts are made until it returns. */
+    OFFLINE,
+}
 
 data class ConnectionStatus(
     val state: ConnectionState,
@@ -58,6 +87,8 @@ data class ConnectionStatus(
     val reconnectAttempts: Int,
     val endpoint: String,
     val detail: String? = null,
+    /** Increments on every new stream connection. */
+    val generation: Long = 0,
 )
 
 /** Freshness of the latest quote relative to the trading policy. */
@@ -67,7 +98,7 @@ sealed interface PriceFreshness {
     data object Unavailable : PriceFreshness
 }
 
-/** Derived 24h statistics. For the simulated feed these are computed from simulated candles. */
+/** Rolling 24h statistics. For Binance they come from the 24h ticker; for the demo feed, simulated candles. */
 data class MarketStats(
     val open: BigDecimal,
     val high: BigDecimal,
@@ -91,6 +122,13 @@ data class MarketStatus(
 
 sealed interface CandleSeriesState {
     data object Loading : CandleSeriesState
-    data class Ready(val interval: CandleInterval, val candles: List<Candle>) : CandleSeriesState
+
+    /** [isFromCache] is true while the candles come from the local cache rather than a fresh fetch. */
+    data class Ready(
+        val interval: CandleInterval,
+        val candles: List<Candle>,
+        val isFromCache: Boolean = false,
+    ) : CandleSeriesState
+
     data class Failed(val message: String) : CandleSeriesState
 }

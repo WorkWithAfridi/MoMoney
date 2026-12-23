@@ -24,6 +24,7 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.viewmodelCompose)
     implementation(libs.androidx.lifecycle.runtimeCompose)
+    implementation(libs.androidx.lifecycle.process)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.kotlinx.serialization.core)
 
@@ -61,6 +62,7 @@ android {
         versionCode = 1
         versionName = "0.1.0-ui-preview"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("boolean", "DEMO_DATA", "false")
     }
     packaging {
         resources {
@@ -68,7 +70,13 @@ android {
         }
     }
     buildTypes {
+        debug {
+            // Opt-in simulated market feed for UI demos: ./gradlew installDebug -Pmomoney.demoData=true
+            buildConfigField("boolean", "DEMO_DATA", providers.gradleProperty("momoney.demoData").getOrElse("false"))
+        }
         release {
+            // Production builds can never use the simulated feed.
+            buildConfigField("boolean", "DEMO_DATA", "false")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

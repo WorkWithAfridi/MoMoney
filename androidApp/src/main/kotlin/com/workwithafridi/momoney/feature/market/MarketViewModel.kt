@@ -37,7 +37,8 @@ import kotlinx.coroutines.launch
 @Immutable
 sealed interface ChartUiState {
     data object Loading : ChartUiState
-    data class Ready(val data: ChartData) : ChartUiState
+    /** [isCached] marks candles restored from the device cache while history can't be refreshed. */
+    data class Ready(val data: ChartData, val isCached: Boolean = false) : ChartUiState
     data class Error(val message: String) : ChartUiState
 }
 
@@ -146,7 +147,7 @@ class MarketViewModel(
             btcValue = quote?.let { MoneyFormat.usd(wallet.btc * it.price) },
             canTrade = status.canTrade,
             canSell = status.canTrade && wallet.btc.signum() > 0,
-            isLoading = quote == null && status.connection.state == ConnectionState.CONNECTING,
+            isLoading = quote == null && (status.connection.state == ConnectionState.CONNECTING || status.connection.state == ConnectionState.RECONNECTING),
         )
     }
 
@@ -154,7 +155,7 @@ class MarketViewModel(
         CandleSeriesState.Loading -> ChartUiState.Loading
         is CandleSeriesState.Failed -> ChartUiState.Error(message)
         is CandleSeriesState.Ready -> if (candles.isEmpty()) ChartUiState.Error("No candles available yet.")
-        else ChartUiState.Ready(candles.toChartData(interval))
+        else ChartUiState.Ready(candles.toChartData(interval), isCached = isFromCache)
     }
 
     companion object {

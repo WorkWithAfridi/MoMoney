@@ -8,6 +8,8 @@ import com.workwithafridi.momoney.domain.model.CandleSeriesState
 import com.workwithafridi.momoney.domain.model.ConnectionState
 import com.workwithafridi.momoney.domain.model.ConnectionStatus
 import com.workwithafridi.momoney.domain.model.MarketDataSource
+import com.workwithafridi.momoney.domain.model.MarketStats
+import com.workwithafridi.momoney.domain.trading.MarketStatsCalculator
 import com.workwithafridi.momoney.domain.model.Quote
 import com.workwithafridi.momoney.domain.repository.MarketRepository
 import kotlinx.coroutines.CoroutineScope
@@ -131,7 +133,7 @@ class MockMarketRepository(
         val perTick = minuteSigma * kotlin.math.sqrt(config.tickIntervalMillis / 60_000.0)
         lastPrice *= exp(DemoMarketData.gaussian(random) * perTick)
         val price = DemoMarketData.cents(lastPrice)
-        _latestQuote.value = Quote(price, now, MarketDataSource.SIMULATED)
+        _latestQuote.value = Quote(price, now, MarketDataSource.SIMULATED, receivedAtElapsedMillis = time.elapsedMillis())
         _connection.update { it.copy(lastMessageAtMillis = now) }
         series.update { current -> current.mapValues { (interval, candles) -> applyTick(interval, candles, now, lastPrice) } }
     }
@@ -178,6 +180,10 @@ class MockMarketRepository(
                 )
             }
         }
+
+    override fun dailyStats(): Flow<MarketStats?> = candles(CandleInterval.ONE_HOUR).map { state ->
+        (state as? CandleSeriesState.Ready)?.let { MarketStatsCalculator.fromHourly(it.candles) }
+    }
 
     override fun refreshCandles(interval: CandleInterval) {
         refreshTokens.update { it + (interval to ((it[interval] ?: 0) + 1)) }

@@ -17,7 +17,9 @@ object PortfolioCalculator {
         val wallet = account.wallet
         val cost = averageCost(account)
         val price = quote?.price
-        val btcValue = price?.let { wallet.btc * it }
+        // With no BTC held, cash alone is a complete valuation even without a market price.
+        // With BTC held and no price, the value is unknown: never present it as zero.
+        val btcValue = price?.let { wallet.btc * it } ?: Decimals.ZERO.takeIf { wallet.btc.signum() == 0 }
         val total = btcValue?.let { wallet.usd + it }
         val allocation = btcValue?.let { value ->
             total?.takeIf { it.isGreaterThanZero }?.let { Decimals.divide(value * Decimals.ONE_HUNDRED, it) }
@@ -62,7 +64,7 @@ object PortfolioCalculator {
         var quantity = Decimals.ZERO
         var basis = Decimals.ZERO
         var realized = Decimals.ZERO
-        for (trade in account.trades.sortedBy { it.executedAtMillis }) {
+        for (trade in account.trades.sortedWith(compareBy({ it.executedAtMillis }, { it.sequence }))) {
             when (trade.side) {
                 TradeSide.BUY -> {
                     quantity += trade.btcQuantity

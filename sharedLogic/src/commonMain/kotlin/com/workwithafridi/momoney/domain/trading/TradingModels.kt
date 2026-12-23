@@ -6,12 +6,17 @@ import com.workwithafridi.momoney.domain.model.Trade
 import com.workwithafridi.momoney.domain.model.TradeSide
 import com.workwithafridi.momoney.domain.model.Wallet
 
-/** A user's intent to trade. [intentId] makes execution idempotent (duplicate taps). */
+/**
+ * A user's intent to trade. [intentId] makes execution idempotent (duplicate taps).
+ * [accountEpoch] is the account epoch the order was composed against; when set, an order
+ * created before an account reset is rejected instead of mutating the reset account.
+ */
 data class MarketOrder(
     val intentId: String,
     val side: TradeSide,
     val amount: BigDecimal,
     val unit: AmountUnit,
+    val accountEpoch: Int? = null,
 )
 
 enum class RejectionReason {
@@ -23,6 +28,10 @@ enum class RejectionReason {
     PRICE_UNAVAILABLE,
     STALE_PRICE,
     DUPLICATE_ORDER,
+    /** The account was reset after the order was composed. */
+    ACCOUNT_CHANGED,
+    /** The local database could not commit the order; nothing was changed. */
+    STORAGE_FAILURE,
 }
 
 sealed interface TradeResult {

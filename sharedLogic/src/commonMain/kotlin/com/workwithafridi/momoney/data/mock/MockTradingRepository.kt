@@ -3,6 +3,8 @@ package com.workwithafridi.momoney.data.mock
 import com.workwithafridi.momoney.core.time.TimeProvider
 import com.workwithafridi.momoney.domain.model.AccountState
 import com.workwithafridi.momoney.domain.model.Quote
+import com.workwithafridi.momoney.domain.model.Trade
+import com.workwithafridi.momoney.domain.model.ValuationCheckpoint
 import com.workwithafridi.momoney.domain.model.Wallet
 import com.workwithafridi.momoney.domain.repository.TradingRepository
 import com.workwithafridi.momoney.domain.trading.MarketOrder
@@ -31,14 +33,19 @@ class MockTradingRepository(
     private var sequence = 0
     private val _account = MutableStateFlow(initial)
     override val account: StateFlow<AccountState> = _account.asStateFlow()
+    override val lastValuation: StateFlow<ValuationCheckpoint?> = MutableStateFlow<ValuationCheckpoint?>(null).asStateFlow()
 
     override suspend fun executeMarketOrder(order: MarketOrder, quote: Quote): TradeResult {
         if (processingDelayMillis > 0) delay(processingDelayMillis)
         return mutex.withLock {
-            if (!processedIntents.add(order.intentId)) return@withLock TradeResult.Rejected(RejectionReason.DUPLICATE_ORDER)
             val current = _account.value
+            if (order.accountEpoch != null && order.accountEpoch != current.wallet.epoch) {
+                return@withLock TradeResult.Rejected(RejectionReason.ACCOUNT_CHANGED)
+            }
+            if (!processedIntents.add(order.intentId)) return@withLock TradeResult.Rejected(RejectionReason.DUPLICATE_ORDER)
             val now = time.nowMillis()
-            when (val outcome = PaperTradingEngine.apply(current, order, quote, nextId(now), now)) {
+            val id = nextId(now)
+            when (val outcome = PaperTradingEngine.apply(current, order, quote, id, now, sequence = sequence.toLong())) {
                 is PaperTradingEngine.Outcome.Rejected -> {
                     processedIntents.remove(order.intentId)
                     TradeResult.Rejected(outcome.reason)
@@ -51,10 +58,16 @@ class MockTradingRepository(
         }
     }
 
+    override suspend fun tradeForIntent(intentId: String): Trade? =
+        _account.value.trades.firstOrNull { it.intentId == intentId }
+
+    /** In-memory account: there is nothing to checkpoint. */
+    override suspend fun recordValuation(quote: Quote) = Unit
+
     override suspend fun resetAccount() {
         mutex.withLock {
-            val epoch = _account.value.wallet.epoch + 1
-            _account.value = AccountState(wallet = Wallet.initial(epoch), trades = emptyList())
+            val wallet = _account.value.wallet
+            _account.value = AccountState(wallet = Wallet.initial(wallet.epoch + 1, wallet.revision + 1), trades = emptyList())
             processedIntents.clear()
         }
     }

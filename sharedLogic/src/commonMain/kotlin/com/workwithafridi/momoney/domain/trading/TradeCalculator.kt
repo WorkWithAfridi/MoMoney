@@ -14,6 +14,8 @@ import com.workwithafridi.momoney.domain.model.Wallet
  * - Buy: BTC = USD / price, rounded DOWN to 8 decimals; the actual notional (BTC × price) is debited.
  * - Sell: USD proceeds = BTC × price (exact).
  * - No fees or slippage.
+ * - Minimum notional $1, except a sell of the entire BTC balance (dust liquidation).
+ * - Notionals and balances are kept exact (no cent rounding); only display rounds (ADR-015).
  */
 object TradeCalculator {
 
@@ -76,7 +78,11 @@ object TradeCalculator {
         if (Decimals.fractionDigits(amount) > maxInputDecimals(unit)) {
             return OrderValidation.Invalid(RejectionReason.TOO_MANY_DECIMALS)
         }
-        if (!quantity.isGreaterThanZero || notional < MINIMUM_NOTIONAL_USD) {
+        if (!quantity.isGreaterThanZero) return OrderValidation.Invalid(RejectionReason.BELOW_MINIMUM)
+        // Selling the entire remaining balance is always allowed, so sub-$1 BTC dust left by
+        // earlier trades can be liquidated instead of being trapped forever (ADR-015).
+        val isFullLiquidation = side == TradeSide.SELL && quantity.compareTo(wallet.btc) == 0
+        if (notional < MINIMUM_NOTIONAL_USD && !isFullLiquidation) {
             return OrderValidation.Invalid(RejectionReason.BELOW_MINIMUM)
         }
         return when (side) {

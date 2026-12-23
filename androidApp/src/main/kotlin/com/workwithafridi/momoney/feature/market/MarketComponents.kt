@@ -7,6 +7,9 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CloudOff
+import com.workwithafridi.momoney.core.designsystem.component.MoTag
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -142,14 +145,26 @@ fun ChartArea(
             is ChartUiState.Error -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 ErrorState("Chart unavailable", state.message, onRetry = onRetry, modifier = Modifier.widthIn(max = 360.dp))
             }
-            is ChartUiState.Ready -> CandleChart(
-                data = state.data,
-                mode = mode,
-                modifier = Modifier.fillMaxSize(),
-                priceLabel = ::axisPrice,
-                timeLabel = { DateFormats.chartAxis(it, state.data.intervalMillis) },
-                crosshairLabel = ::ohlcLabel,
-            )
+            is ChartUiState.Ready -> Box(Modifier.fillMaxSize()) {
+                CandleChart(
+                    data = state.data,
+                    mode = mode,
+                    modifier = Modifier.fillMaxSize(),
+                    priceLabel = ::axisPrice,
+                    timeLabel = { DateFormats.chartAxis(it, state.data.intervalMillis) },
+                    crosshairLabel = ::ohlcLabel,
+                )
+                // Honest labelling: these candles are not freshly fetched.
+                if (state.isCached) {
+                    MoTag(
+                        "Cached candles",
+                        color = MoTheme.colors.warning,
+                        background = MoTheme.colors.warningMuted,
+                        icon = Icons.Rounded.CloudOff,
+                        modifier = Modifier.align(Alignment.TopStart).padding(Spacing.sm),
+                    )
+                }
+            }
         }
     }
 }

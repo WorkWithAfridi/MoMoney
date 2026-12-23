@@ -22,6 +22,7 @@ object PaperTradingEngine {
         quote: Quote,
         tradeId: String,
         executedAtMillis: Long,
+        sequence: Long = 0,
     ): Outcome {
         val estimate = TradeCalculator.estimate(order.side, order.amount, order.unit, quote.price, state.wallet)
         val validation = estimate.validation
@@ -44,9 +45,18 @@ object PaperTradingEngine {
             usdBalanceAfter = wallet.usd,
             btcBalanceAfter = wallet.btc,
             source = quote.source,
+            intentId = order.intentId,
+            sequence = sequence,
+            requestedAmount = order.amount,
+            requestedUnit = order.unit,
+            usdBalanceBefore = state.wallet.usd,
+            btcBalanceBefore = state.wallet.btc,
+            exchangeTimeMillis = quote.exchangeTimeMillis,
+            marketTradeId = quote.marketTradeId,
         )
-        check(order.side != TradeSide.SELL || wallet.btc.signum() >= 0)
-        check(order.side != TradeSide.BUY || wallet.usd.signum() >= 0)
+        // Defence in depth: validation already guarantees this; never commit a negative balance.
+        if (wallet.btc.signum() < 0) return Outcome.Rejected(RejectionReason.INSUFFICIENT_BTC)
+        if (wallet.usd.signum() < 0) return Outcome.Rejected(RejectionReason.INSUFFICIENT_USD)
         return Outcome.Applied(state.copy(wallet = wallet, trades = listOf(trade) + state.trades), trade)
     }
 }
