@@ -18,6 +18,42 @@ Built with **Kotlin Multiplatform**: all domain, trading and data logic lives in
 
 _Screenshots: the signed release APK on an Android 16 emulator with live Binance data, and the SwiftUI demo on an iPhone 17 simulator (iOS 27)._
 
+## Quick start: build and run locally
+
+### Option A: install the prebuilt APK
+
+1. Copy [`dist/MoMoney.apk`](dist/MoMoney.apk) to an Android 8.0+ phone and open it (allow "Install unknown apps" when asked), or install it over USB:
+   ```bash
+   adb install dist/MoMoney.apk
+   ```
+2. Open **MoMoney**, swipe through or skip onboarding, and tap **Continue with Demo Account**. No sign-up is needed; you start with $10,000 and 0 BTC.
+
+The device needs internet access for live prices. Trading works only while the price is live.
+
+### Option B: build from source
+
+**Prerequisites**
+- JDK 17 or newer (verified with JDK 21). Android Studio's bundled JDK also works.
+- Android SDK with platform **API 37** and recent build tools. Point Gradle to it with `ANDROID_HOME` or a `local.properties` file (`sdk.dir=/path/to/Android/sdk`); Android Studio creates that file for you.
+- Internet access on first build, to download Gradle 9.9.3 and dependencies through the wrapper.
+- Xcode is **not** needed for Android.
+
+**With Android Studio**
+1. `git clone https://github.com/WorkWithAfridi/MoMoney.git`
+2. Open the `MoMoney` folder in Android Studio (a version that supports AGP 9.3) and let Gradle sync.
+3. Select the **androidApp** run configuration and an emulator or device, then press **Run**.
+
+**From the command line**
+```bash
+git clone https://github.com/WorkWithAfridi/MoMoney.git
+cd MoMoney
+./gradlew :androidApp:assembleDebug     # APK → androidApp/build/outputs/apk/debug/androidApp-debug.apk
+./gradlew :androidApp:installDebug      # build and install on a running emulator or connected device
+bash scripts/verify.sh                  # optional: run all checks and tests (see below)
+```
+
+On Windows use `gradlew.bat` instead of `./gradlew`. Debug and release builds share the same application ID but are signed with different keys, so uninstall one before installing the other (`adb uninstall com.workwithafridi.momoney`).
+
 ## Features
 
 **Assessment requirements**
@@ -141,7 +177,7 @@ Room schema v1 (exported to `sharedLogic/schemas/`):
 | App backgrounded | Socket closed; reconnects on return |
 | Process killed | Wallet, ledger, session, theme and interval restored on relaunch |
 
-## Build, test and run
+## Tests and other build tasks
 
 Requirements: JDK 17+, Android SDK (API 37). Android builds don't need Xcode.
 
