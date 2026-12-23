@@ -223,7 +223,7 @@ fun CandleChart(
             val step = niceStep((high - low) / 4f)
             // Axis labels that would sit under the last-price pill are skipped (grid line stays).
             val tagY = candles.lastOrNull()?.let { y(it.close).coerceIn(priceTop, priceBottom) }
-            val tagClearance = 18.dp.toPx()
+            val tagClearance = 24.dp.toPx() // half the pill plus half a label, with breathing room
             var tick = ceil(low / step) * step
             while (tick <= high) {
                 val gy = y(tick)

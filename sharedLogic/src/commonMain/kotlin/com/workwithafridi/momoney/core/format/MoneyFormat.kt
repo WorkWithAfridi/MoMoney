@@ -45,9 +45,13 @@ object MoneyFormat {
     /** "+1.23%" style percentage from a ratio already expressed in percent units. */
     fun percent(value: BigDecimal, signed: Boolean = true, decimals: Int = 2): String {
         val rounded = Decimals.roundHalfUp(value, decimals.toLong())
+        // Signed changes keep the direction of a non-zero value that rounds to zero, so the
+        // percentage never contradicts the gain/loss colour of the amount next to it.
+        val direction = if (signed && rounded.isZero()) value else rounded
         val sign = when {
-            rounded.isLessThanZero -> "−"
-            signed && rounded.isGreaterThanZero -> "+"
+            signed && direction.isLessThanZero -> "−"
+            !signed && rounded.isLessThanZero -> "−"
+            signed && direction.isGreaterThanZero -> "+"
             else -> ""
         }
         return sign + fixed(rounded.abs(), decimals) + "%"

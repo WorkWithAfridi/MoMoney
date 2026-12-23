@@ -177,7 +177,7 @@ fun SignInContent(state: SignInUiState, onAction: (SignInAction) -> Unit) {
         )
         Spacer(Modifier.height(Spacing.md))
         Text(
-            "This is a local demo session, not a real account. No data leaves your device.",
+            "This is a local demo session, not a real account. Your wallet and trades never leave this device.",
             style = MoTheme.type.bodySmall,
             color = MoTheme.colors.textTertiary,
             textAlign = TextAlign.Center,

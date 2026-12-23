@@ -87,14 +87,14 @@ internal fun PortfolioSnapshot.toUi(recent: List<Trade>): PortfolioUiState {
         isLoading = false,
         totalValue = totalValue?.let { MoneyFormat.usd(it) },
         totalPnl = totalPnl?.let { MoneyFormat.usd(it, signed = true) },
-        totalPnlPercent = totalPnlPercent?.let { MoneyFormat.percent(it) },
+        totalPnlPercent = totalPnlPercent?.let { pct -> percentBeside(totalPnl, pct) },
         pnlTrend = totalPnl?.roundedTrend() ?: Trend.Flat,
         valuation = valuation.toUi(),
         usdBalance = MoneyFormat.usd(usdBalance),
         btcBalance = MoneyFormat.btc(btcBalance),
         btcValue = btcValue?.let { MoneyFormat.usd(it) },
         btcUnrealized = unrealizedPnl?.let { pnl ->
-            MoneyFormat.usd(pnl, signed = true) + (unrealizedPnlPercent?.let { "  " + MoneyFormat.percent(it) } ?: "")
+            MoneyFormat.usd(pnl, signed = true) + (unrealizedPnlPercent?.let { "  " + percentBeside(pnl, it) } ?: "")
         },
         btcUnrealizedTrend = unrealizedPnl?.roundedTrend() ?: Trend.Flat,
         btcAllocation = btcPct?.let { (it.toDisplayDouble() / 100.0).toFloat() } ?: 0f,
@@ -106,6 +106,11 @@ internal fun PortfolioSnapshot.toUi(recent: List<Trade>): PortfolioUiState {
         recentTrades = recent.map { it.toRowUi() },
     )
 }
+
+/** A percentage shown next to [amount]: unsigned "0.00%" when the amount itself rounds to $0.00. */
+private fun percentBeside(amount: BigDecimal?, percent: BigDecimal): String =
+    if (amount == null || Decimals.roundHalfUp(amount, 2).isZero()) MoneyFormat.percent(Decimals.ZERO)
+    else MoneyFormat.percent(percent)
 
 /** Trend based on the cent-rounded value so "$0.00" is never colored as a gain or loss. */
 private fun BigDecimal.roundedTrend(): Trend = Decimals.roundHalfUp(this, 2).trend()

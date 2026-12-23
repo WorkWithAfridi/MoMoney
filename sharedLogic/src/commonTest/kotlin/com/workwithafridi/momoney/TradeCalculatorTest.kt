@@ -97,6 +97,12 @@ class TradeCalculatorTest {
         assertEquals("−$0.50", MoneyFormat.usd(dec("-0.5")))
         assertEquals("0.01061007 BTC", MoneyFormat.btc(dec("0.010610079")))
         assertEquals("+1.25%", MoneyFormat.percent(dec("1.2468")))
+        // A tiny move that rounds to zero keeps its direction, matching the trend colour of the
+        // dollar amount beside it ("−$0.31 −0.00%"), while an exact zero stays unsigned.
+        assertEquals("−0.00%", MoneyFormat.percent(dec("-0.0031")))
+        assertEquals("+0.00%", MoneyFormat.percent(dec("0.004")))
+        assertEquals("0.00%", MoneyFormat.percent(dec("0")))
+        assertEquals("0.0%", MoneyFormat.percent(dec("0.004"), signed = false, decimals = 1))
         assertEquals("94,250.00", MoneyFormat.price(dec("94250")))
     }
 }
