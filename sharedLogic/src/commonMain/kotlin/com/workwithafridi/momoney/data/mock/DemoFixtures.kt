@@ -28,13 +28,6 @@ object DemoFixtures {
     fun sampleQuote(timestampMillis: Long = REFERENCE_TIME_MILLIS): Quote =
         Quote(Decimals.of("94250.00"), timestampMillis, MarketDataSource.SIMULATED)
 
-    fun liveConnection(nowMillis: Long = REFERENCE_TIME_MILLIS) = ConnectionStatus(
-        state = ConnectionState.LIVE,
-        source = MarketDataSource.SIMULATED,
-        lastMessageAtMillis = nowMillis,
-        reconnectAttempts = 0,
-        endpoint = MockMarketRepository.SIMULATED_ENDPOINT,
-    )
 
     fun freshFreshness(): PriceFreshness = PriceFreshness.Fresh(ageMillis = 400)
 

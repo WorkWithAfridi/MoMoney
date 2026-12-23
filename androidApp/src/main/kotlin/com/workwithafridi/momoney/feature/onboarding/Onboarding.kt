@@ -4,9 +4,9 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import com.workwithafridi.momoney.core.designsystem.theme.windowHeightDp
 import com.workwithafridi.momoney.core.designsystem.theme.Motion
 import kotlin.math.abs
 
@@ -114,7 +114,7 @@ fun OnboardingContent(onFinish: () -> Unit) {
     val scope = rememberCoroutineScope()
     val isLast = pagerState.currentPage == pages.lastIndex
     val reduced = Motion.reduced
-    val short = LocalConfiguration.current.screenHeightDp < 700
+    val short = windowHeightDp() < 700
     Column(
         Modifier
             .fillMaxSize()

@@ -26,9 +26,6 @@ interface WalletDao {
 @Dao
 interface TradeDao {
     @Query("SELECT * FROM trades ORDER BY sequence DESC")
-    fun observeAll(): Flow<List<TradeEntity>>
-
-    @Query("SELECT * FROM trades ORDER BY sequence DESC")
     suspend fun all(): List<TradeEntity>
 
     @Query("SELECT * FROM trades WHERE intentId = :intentId")

@@ -117,7 +117,3 @@ fun MoDetailAppBar(
     )
 }
 
-@Composable
-fun ScreenTitle(text: String) {
-    Text(text, style = MoTheme.type.headlineMedium, color = MoTheme.colors.textPrimary)
-}

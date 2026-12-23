@@ -20,7 +20,9 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import com.workwithafridi.momoney.core.designsystem.theme.windowHeightDp
 import com.workwithafridi.momoney.core.designsystem.component.IconBadge
 import com.workwithafridi.momoney.core.designsystem.component.MoIconButton
 import com.workwithafridi.momoney.core.designsystem.motion.RollingText
@@ -64,7 +66,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -218,8 +219,9 @@ private fun EditStep(state: TradeUiState, onAction: (TradeAction) -> Unit) {
 
     // Amount display. On short screens or with large fonts the caption is dropped visually
     // (kept for TalkBack) so the primary action stays above the fold.
-    val config = LocalConfiguration.current
-    val tight = config.screenHeightDp < 680 || (config.screenHeightDp < 760 && config.fontScale > 1.15f)
+    val heightDp = windowHeightDp()
+    val fontScale = LocalDensity.current.fontScale
+    val tight = heightDp < 680 || (heightDp < 760 && fontScale > 1.15f)
     val caption = if (isBuy) "You pay" else "You sell"
     Column(
         Modifier
@@ -227,7 +229,7 @@ private fun EditStep(state: TradeUiState, onAction: (TradeAction) -> Unit) {
             .padding(
                 vertical = when {
                     tight -> Spacing.xs
-                    config.screenHeightDp < 720 -> Spacing.sm
+                    heightDp < 720 -> Spacing.sm
                     else -> Spacing.lg
                 },
             )
@@ -247,7 +249,7 @@ private fun EditStep(state: TradeUiState, onAction: (TradeAction) -> Unit) {
             label = "amountColor",
         )
         val amountSize by animateFloatAsState(
-            if (state.displayAmount.length > 12 || LocalConfiguration.current.screenHeightDp < 680) 32f else 40f,
+            if (state.displayAmount.length > 12 || windowHeightDp() < 680) 32f else 40f,
             Motion.short(),
             label = "amountSize",
         )
@@ -329,7 +331,7 @@ private fun EditStep(state: TradeUiState, onAction: (TradeAction) -> Unit) {
         enabled = state.price != null,
     )
     Spacer(Modifier.height(Spacing.sm))
-    val screenHeight = LocalConfiguration.current.screenHeightDp
+    val screenHeight = windowHeightDp()
     NumericKeypad(
         onKey = { onAction(TradeAction.Key(it)) },
         onClear = { onAction(TradeAction.Clear) },

@@ -1,8 +1,8 @@
 package com.workwithafridi.momoney.feature.auth
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.draw.clip
+import com.workwithafridi.momoney.core.designsystem.theme.windowHeightDp
 import com.workwithafridi.momoney.core.designsystem.motion.entrance
 import com.workwithafridi.momoney.core.designsystem.theme.IconSize
 import com.workwithafridi.momoney.core.designsystem.theme.Radius
@@ -116,7 +116,7 @@ fun SignInScreen(onSignedIn: () -> Unit) {
 fun SignInContent(state: SignInUiState, onAction: (SignInAction) -> Unit) {
     // The action stays pinned; only the introduction scrolls, so large fonts or short
     // screens never push "Continue" off-screen.
-    val short = LocalConfiguration.current.screenHeightDp < 700
+    val short = windowHeightDp() < 700
     Column(
         Modifier
             .fillMaxSize()

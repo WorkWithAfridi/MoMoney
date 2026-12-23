@@ -157,7 +157,7 @@ fun ConnectionIndicator(
 
 /** Marker shown whenever prices come from the simulated demo feed instead of Binance. */
 @Composable
-fun SimulatedBadge(text: String = "Simulated data", modifier: Modifier = Modifier) {
+fun SimulatedBadge(modifier: Modifier = Modifier, text: String = "Simulated data") {
     MoTag(text, color = MoTheme.colors.warning, background = MoTheme.colors.warningMuted, modifier = modifier, icon = Icons.Rounded.Science)
 }
 

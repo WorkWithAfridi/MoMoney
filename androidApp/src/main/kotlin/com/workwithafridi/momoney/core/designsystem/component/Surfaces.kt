@@ -198,5 +198,3 @@ fun KeyValueRow(
     }
 }
 
-@Composable
-fun ScreenColumnSpacer() = Spacer(Modifier.size(Spacing.lg))

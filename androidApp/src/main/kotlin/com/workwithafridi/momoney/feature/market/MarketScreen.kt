@@ -8,6 +8,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.width
+import com.workwithafridi.momoney.core.designsystem.theme.windowHeightDp
 import com.workwithafridi.momoney.core.designsystem.component.MoIconButton
 import com.workwithafridi.momoney.core.designsystem.component.MoSecondaryButton
 import com.workwithafridi.momoney.core.designsystem.component.SectionHeader
@@ -39,7 +40,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -100,7 +100,7 @@ fun MarketContent(
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     // Phone landscape: a pinned action bar plus navigation would leave little room for the
     // chart, so actions join the scrolling content instead.
-    val shortHeight = LocalConfiguration.current.screenHeightDp < 480
+    val shortHeight = windowHeightDp() < 480
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MoTheme.colors.background,

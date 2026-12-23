@@ -150,13 +150,3 @@ fun MoSnackbarHost(state: SnackbarHostState, modifier: Modifier = Modifier) {
     }
 }
 
-@Composable
-fun SheetTitle(title: String, subtitle: String? = null, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth().padding(horizontal = Spacing.screen, vertical = Spacing.sm), horizontalAlignment = Alignment.Start) {
-        Text(title, style = MoTheme.type.titleLarge, color = MoTheme.colors.textPrimary)
-        if (subtitle != null) {
-            Box(Modifier.height(Spacing.xxs))
-            Text(subtitle, style = MoTheme.type.bodySmall, color = MoTheme.colors.textSecondary)
-        }
-    }
-}

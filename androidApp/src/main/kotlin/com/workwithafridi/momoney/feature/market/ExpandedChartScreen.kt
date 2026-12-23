@@ -21,9 +21,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.layout.width
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.workwithafridi.momoney.core.designsystem.theme.windowHeightDp
 import com.workwithafridi.momoney.core.designsystem.chart.ChartMode
 import com.workwithafridi.momoney.core.designsystem.component.AmountText
 import com.workwithafridi.momoney.core.designsystem.component.ConnectionIndicator
@@ -41,7 +41,7 @@ import com.workwithafridi.momoney.core.designsystem.theme.Spacing
 fun ExpandedChartScreen(onBack: () -> Unit) {
     val viewModel = rememberMarketViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val shortHeight = LocalConfiguration.current.screenHeightDp < 480
+    val shortHeight = windowHeightDp() < 480
     Scaffold(
         containerColor = MoTheme.colors.background,
         topBar = {
