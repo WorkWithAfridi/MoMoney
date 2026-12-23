@@ -262,7 +262,7 @@ class BinanceMarketRepository(
             all + (interval to s.copy(candles = merged))
         }
         // Persist candles once, when they close: never a database write per tick.
-        closedNow?.let { closed -> scope.launch { runCatching { cache.save(interval, listOf(closed)) } } }
+        closedNow?.let { closed -> scope.launch { saveToCache(interval, listOf(closed)) } }
     }
 
     /** After a reconnect, history may have gaps: refetch what is on screen, invalidate the rest. */
@@ -309,7 +309,7 @@ class BinanceMarketRepository(
                         error = null,
                     ))
                 }
-                runCatching { cache.save(interval, history) }
+                saveToCache(interval, history)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -358,5 +358,16 @@ class BinanceMarketRepository(
         throw e
     } catch (e: Exception) {
         false // keep the last known statistics; they are informational only
+    }
+
+    /** The cache is an optimisation: a failed write must never break the live feed. */
+    private suspend fun saveToCache(interval: CandleInterval, candles: List<Candle>) {
+        try {
+            cache.save(interval, candles)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // ignored: the next closed candle or history load writes again
+        }
     }
 }

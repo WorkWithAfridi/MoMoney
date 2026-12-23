@@ -9,6 +9,8 @@ plugins {
 }
 
 kotlin {
+    // Room's generated database constructor is an expect/actual object (stable in practice).
+    compilerOptions { freeCompilerArgs.add("-Xexpect-actual-classes") }
     listOf(
         iosArm64(),
         iosSimulatorArm64()
@@ -42,6 +44,7 @@ kotlin {
         all {
             languageSettings.optIn("kotlin.time.ExperimentalTime")
             languageSettings.optIn("kotlinx.coroutines.ExperimentalCoroutinesApi")
+            languageSettings.optIn("kotlinx.coroutines.FlowPreview")
         }
         commonMain.dependencies {
             // Pure Kotlin + KMP libraries only: no Android/JVM-specific dependencies here.
