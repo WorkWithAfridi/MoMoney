@@ -38,44 +38,25 @@ import kotlinx.coroutines.launch
 /**
  * Composition root: the only place implementations are named.
  *
- * Production wiring: Binance market data, Room wallet/ledger/candle cache and DataStore
- * session/preferences. The simulated feed (with in-memory trading and demo tools) exists only
- * when a debug build is assembled with `-Pmomoney.demoData=true`; BuildConfig.DEMO_DATA is
- * hard-wired to false in release builds.
+ * [create] builds the production graph — Binance market data, Room wallet/ledger/candle cache
+ * and DataStore session/preferences — or, only when a debug build is assembled with
+ * `-Pmomoney.demoData=true`, the simulated feed with in-memory repositories and demo tools.
+ * BuildConfig.DEMO_DATA is hard-wired to false in release builds. The primary constructor takes
+ * the repositories so instrumented tests can supply a deterministic market.
  */
-class AppContainer(context: Context, applicationScope: CoroutineScope) {
-    val time: TimeProvider = TimeProvider.System
+class AppContainer(
+    val time: TimeProvider,
+    val marketRepository: MarketRepository,
+    val tradingRepository: TradingRepository,
+    val sessionRepository: SessionRepository,
+    val preferencesRepository: PreferencesRepository,
+    applicationScope: CoroutineScope,
+    val isDemoData: Boolean = false,
+    /** Demo-only tooling surfaced in Diagnostics. Null in production wiring. */
+    val demoTools: DemoTools? = null,
+    private val foregroundListener: (Boolean) -> Unit = {},
+) {
     val freshnessPolicy = PriceFreshnessPolicy()
-    val isDemoData: Boolean = BuildConfig.DEMO_DATA
-
-    private val httpClient by lazy { createHttpClient() }
-
-    /** One database and one DataStore per process. */
-    private val database = androidDatabaseBuilder(context).buildMoMoneyDatabase()
-    private val dataStore = createAppDataStore(androidDataStorePath(context))
-
-    val marketRepository: MarketRepository = if (isDemoData) {
-        MockMarketRepository(applicationScope, time)
-    } else {
-        BinanceMarketRepository(
-            scope = applicationScope,
-            rest = BinanceRestApi(httpClient, time),
-            transport = KtorMarketStreamTransport(httpClient),
-            cache = RoomCandleCache(database.candleDao(), time),
-            time = time,
-            network = AndroidNetworkMonitor(context.applicationContext),
-        )
-    }
-    private val binanceMarket: BinanceMarketRepository? = marketRepository as? BinanceMarketRepository
-    private val mockMarket: MockMarketRepository? = marketRepository as? MockMarketRepository
-    private val mockTrading: MockTradingRepository? = if (isDemoData) MockTradingRepository(time) else null
-
-    val tradingRepository: TradingRepository = mockTrading ?: RoomTradingRepository(database, applicationScope, time)
-    val sessionRepository: SessionRepository =
-        if (isDemoData) MockSessionRepository(time) else DataStoreSessionRepository(dataStore, time, applicationScope)
-    val preferencesRepository: PreferencesRepository =
-        if (isDemoData) MockPreferencesRepository() else DataStorePreferencesRepository(dataStore, applicationScope)
-
     val observeMarketStatus = ObserveMarketStatusUseCase(marketRepository, time, freshnessPolicy)
     val observePortfolio = ObservePortfolioUseCase(tradingRepository, observeMarketStatus)
     val executeTrade = ExecuteTradeUseCase(marketRepository, tradingRepository, time, freshnessPolicy)
@@ -91,17 +72,56 @@ class AppContainer(context: Context, applicationScope: CoroutineScope) {
             preferencesRepository.preferences.value.isLoaded &&
             tradingRepository.account.value.isLoaded
 
-    /** Demo-only tooling surfaced in Diagnostics. Null in production wiring. */
-    val demoTools: DemoTools? = if (mockMarket != null && mockTrading != null) {
-        object : DemoTools {
-            override val simulation: MarketSimulationControls = mockMarket
-            override suspend fun loadSamplePortfolio() = mockTrading.loadScenario(DemoFixtures.populatedAccount(time.nowMillis()))
-        }
-    } else null
-
     /** Process lifecycle hook: market networking pauses in the background. */
-    fun onForegroundChanged(isForeground: Boolean) {
-        binanceMarket?.setForeground(isForeground)
+    fun onForegroundChanged(isForeground: Boolean) = foregroundListener(isForeground)
+
+    companion object {
+        fun create(context: Context, applicationScope: CoroutineScope): AppContainer =
+            if (BuildConfig.DEMO_DATA) demo(applicationScope) else production(context.applicationContext, applicationScope)
+
+        private fun production(context: Context, scope: CoroutineScope): AppContainer {
+            val time = TimeProvider.System
+            // One database, one DataStore and one HTTP client per process.
+            val database = androidDatabaseBuilder(context).buildMoMoneyDatabase()
+            val dataStore = createAppDataStore(androidDataStorePath(context))
+            val httpClient = createHttpClient()
+            val market = BinanceMarketRepository(
+                scope = scope,
+                rest = BinanceRestApi(httpClient, time),
+                transport = KtorMarketStreamTransport(httpClient),
+                cache = RoomCandleCache(database.candleDao(), time),
+                time = time,
+                network = AndroidNetworkMonitor(context),
+            )
+            return AppContainer(
+                time = time,
+                marketRepository = market,
+                tradingRepository = RoomTradingRepository(database, scope, time),
+                sessionRepository = DataStoreSessionRepository(dataStore, time, scope),
+                preferencesRepository = DataStorePreferencesRepository(dataStore, scope),
+                applicationScope = scope,
+                foregroundListener = market::setForeground,
+            )
+        }
+
+        private fun demo(scope: CoroutineScope): AppContainer {
+            val time = TimeProvider.System
+            val market = MockMarketRepository(scope, time)
+            val trading = MockTradingRepository(time)
+            return AppContainer(
+                time = time,
+                marketRepository = market,
+                tradingRepository = trading,
+                sessionRepository = MockSessionRepository(time),
+                preferencesRepository = MockPreferencesRepository(),
+                applicationScope = scope,
+                isDemoData = true,
+                demoTools = object : DemoTools {
+                    override val simulation: MarketSimulationControls = market
+                    override suspend fun loadSamplePortfolio() = trading.loadScenario(DemoFixtures.populatedAccount(time.nowMillis()))
+                },
+            )
+        }
     }
 }
 

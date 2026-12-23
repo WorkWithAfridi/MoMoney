@@ -45,6 +45,7 @@ dependencies {
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.testRunner)
+    androidTestImplementation(libs.androidx.test.core)
 }
 
 android {
@@ -61,7 +62,7 @@ android {
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 1
         versionName = "0.1.0-ui-preview"
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunner = "com.workwithafridi.momoney.support.MoMoneyTestRunner"
         buildConfigField("boolean", "DEMO_DATA", "false")
     }
     packaging {
