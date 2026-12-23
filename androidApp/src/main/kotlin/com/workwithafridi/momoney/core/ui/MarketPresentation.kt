@@ -37,28 +37,30 @@ fun MarketStatus.toConnectionUi(): ConnectionUi {
     }
 }
 
-fun MarketStatus.toAlertUi(): MarketAlertUi? = when {
-    connection.state == ConnectionState.OFFLINE && quote == null -> MarketAlertUi(
+fun MarketStatus.toAlertUi(): MarketAlertUi? {
+    val last = quote
+    return when {
+    connection.state == ConnectionState.OFFLINE && last != null -> MarketAlertUi(
         "You're offline",
-        "Connect to the internet to load live prices. Trading is paused.",
+        "Showing the last price from ${DateFormats.timeWithSeconds(last.timestampMillis)}. Trading resumes when you're back online.",
         StatusTone.Negative,
         canReconnect = false,
     )
     connection.state == ConnectionState.OFFLINE -> MarketAlertUi(
         "You're offline",
-        "Showing the last price from ${DateFormats.timeWithSeconds(quote!!.timestampMillis)}. Trading resumes when you're back online.",
+        "Connect to the internet to load live prices. Trading is paused.",
         StatusTone.Negative,
         canReconnect = false,
     )
-    connection.state == ConnectionState.DISCONNECTED && quote == null -> MarketAlertUi(
-        "Market feed unavailable",
-        connection.detail?.let { "$it Trading is paused until the feed reconnects." } ?: "No market price is available. Trading is paused until the feed reconnects.",
+    connection.state == ConnectionState.DISCONNECTED && last != null -> MarketAlertUi(
+        "Market feed disconnected",
+        "Showing the last price from ${DateFormats.timeWithSeconds(last.timestampMillis)}. Trading is paused.",
         StatusTone.Negative,
         canReconnect = true,
     )
     connection.state == ConnectionState.DISCONNECTED -> MarketAlertUi(
-        "Market feed disconnected",
-        "Showing the last price from ${DateFormats.timeWithSeconds(quote!!.timestampMillis)}. Trading is paused.",
+        "Market feed unavailable",
+        connection.detail?.let { "$it Trading is paused until the feed reconnects." } ?: "No market price is available. Trading is paused until the feed reconnects.",
         StatusTone.Negative,
         canReconnect = true,
     )
@@ -75,6 +77,7 @@ fun MarketStatus.toAlertUi(): MarketAlertUi? = when {
         canReconnect = true,
     )
     else -> null
+    }
 }
 
 fun BigDecimal.trend(): Trend = when (signum()) {
