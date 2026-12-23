@@ -19,7 +19,9 @@ data class PortfolioSummaryItem(
     val markPrice: String,
     val totalPnl: String,
     val totalPnlPercent: String,
+    /** Direction of the cent-rounded P/L, so "$0.00" is neither a gain nor a loss. */
     val isPnlNegative: Boolean,
+    val isPnlFlat: Boolean,
     /** 0.0–1.0, for drawing only. */
     val btcAllocationFraction: Double,
     val btcAllocationLabel: String,
@@ -49,6 +51,7 @@ class PortfolioDemoFacade {
         val snapshot = PortfolioCalculator.calculate(account, quote, DemoFixtures.freshFreshness())
         val btcPct = snapshot.btcAllocationPercent ?: Decimals.ZERO
         val pnl = snapshot.totalPnl ?: Decimals.ZERO
+        val pnlCents = Decimals.roundHalfUp(pnl, Decimals.USD_SCALE)
         return PortfolioSummaryItem(
             title = title,
             totalValue = MoneyFormat.usd(snapshot.totalValue ?: snapshot.usdBalance),
@@ -58,7 +61,8 @@ class PortfolioDemoFacade {
             markPrice = MoneyFormat.usd(quote.price),
             totalPnl = MoneyFormat.usd(pnl, signed = true),
             totalPnlPercent = MoneyFormat.percent(snapshot.totalPnlPercent ?: Decimals.ZERO),
-            isPnlNegative = pnl.isLessThanZero,
+            isPnlNegative = pnlCents.isLessThanZero,
+            isPnlFlat = pnlCents.signum() == 0,
             btcAllocationFraction = (btcPct.toDisplayDouble() / 100.0).coerceIn(0.0, 1.0),
             btcAllocationLabel = MoneyFormat.percent(btcPct, signed = false, decimals = 1),
             usdAllocationLabel = MoneyFormat.percent(Decimals.ONE_HUNDRED - btcPct, signed = false, decimals = 1),

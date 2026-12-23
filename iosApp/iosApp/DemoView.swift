@@ -131,14 +131,15 @@ struct DemoView: View {
     }
 
     private func pnlBadge(_ s: PortfolioSummaryItem) -> some View {
-        let tint = s.isPnlNegative ? Theme.negative : Theme.positive
+        let tint = s.isPnlFlat ? Theme.textSecondary : (s.isPnlNegative ? Theme.negative : Theme.positive)
+        let arrow = s.isPnlFlat ? "minus" : (s.isPnlNegative ? "arrow.down.right" : "arrow.up.right")
         let stacked = typeSize.isAccessibilitySize
         let layout = stacked
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
             : AnyLayout(HStackLayout(spacing: 6))
         return layout {
             HStack(spacing: 6) {
-                Image(systemName: s.isPnlNegative ? "arrow.down.right" : "arrow.up.right")
+                Image(systemName: arrow)
                 Text(s.totalPnl).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
             }
             Text(s.totalPnlPercent).monospacedDigit().lineLimit(1)
