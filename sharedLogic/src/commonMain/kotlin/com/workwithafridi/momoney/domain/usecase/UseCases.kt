@@ -121,6 +121,33 @@ class ExecuteTradeUseCase(
     }
 }
 
+/**
+ * Persists periodic valuation checkpoints (never per tick) so an offline cold start can show
+ * a timestamped last-known portfolio value. Only fresh, executable-grade quotes are recorded.
+ */
+class RecordValuationCheckpointsUseCase(
+    private val market: MarketRepository,
+    private val trading: TradingRepository,
+    private val time: TimeProvider,
+    private val freshnessPolicy: PriceFreshnessPolicy,
+    private val periodMillis: Long = 30_000L,
+) {
+    suspend operator fun invoke() {
+        while (true) {
+            delay(periodMillis)
+            val quote = market.latestQuote.value ?: continue
+            if (freshnessPolicy.evaluate(quote, market.connection.value, time.elapsedMillis()) !is PriceFreshness.Fresh) continue
+            try {
+                trading.recordValuation(quote)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // A missed checkpoint is harmless: the next period retries.
+            }
+        }
+    }
+}
+
 class ResetAccountUseCase(private val trading: TradingRepository) {
     suspend operator fun invoke() = trading.resetAccount()
 }
