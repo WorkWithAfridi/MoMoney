@@ -8,6 +8,8 @@ _Keep this file short. Update it at the end of every task: move items between li
 
 **UI modernization ("MoMoney Studio" + motion) COMPLETE (2026-12-22).** See ADR-010…012.
 
+**UI phases confirmed (2026-12-23):** Android gate re-run on macOS, and the SwiftUI demo compiled and verified on an iOS simulator for the first time.
+
 **Next:** awaiting the user's go-ahead for Phase 2.
 
 **Gate:** do **not** begin Phase 2 (real Binance data, Ktor, Room, DataStore) until the user explicitly instructs it.
@@ -54,6 +56,12 @@ _Keep this file short. Update it at the end of every task: move items between li
 
 - 2026-12-22 — Remote `origin` = github.com/WorkWithAfridi/MoMoney; `main` and tag `v0.1.0-ui-baseline` pushed.
 
+- 2026-12-23 — UI phase confirmation (macOS host, Xcode 27.3):
+  - `verify.sh` passes (18 tests, 0 failures; `assembleDebug` OK);
+  - iOS demo builds with no Swift or Kotlin warnings (`xcodebuild`, iPhone 17 / iOS 27.0 simulator) and runs;
+  - checked: Sample and New account scenarios, light and dark, Dynamic Type from extra-small to AX5; figures match the shared fixtures (0.05655915 BTC × $94,250 = $5,330.70; total $10,280.33);
+  - fixes: the app no longer forces dark mode (it follows the system, like Android); at accessibility text sizes the wordmark no longer wraps, the P/L badge and the wallet and activity rows stack instead of breaking numbers, and the hero total scales with Dynamic Type.
+
 ## Outstanding (in spec priority order)
 
 1. **Phase 2 (M2):**
@@ -68,8 +76,7 @@ _Keep this file short. Update it at the end of every task: move items between li
    - ViewModel unit tests;
    - Room instrumentation tests;
    - a Compose UI smoke test.
-5. iOS: build and run the demo on a macOS simulator.
-6. Release:
+5. Release:
    - signed APK at `dist/MoMoney.apk`;
    - README screenshots;
    - clean-device install test.
@@ -79,7 +86,9 @@ _Keep this file short. Update it at the end of every task: move items between li
 - State is in memory only. Process death or reinstall resets the session and wallet. This is expected until M3.
 - A 0.00% P/L can render with a trend color when the cents are nonzero.
 - No Android unit or UI tests yet; Android verification so far is manual on the emulator.
-- iOS code is unverified (never compiled).
+- iOS demo: the "Sample data · simulated price" note sits below the fold on the Sample scenario (the segment, "KMP demo" badge and note label it, but the hero card does not).
+- iOS demo: a P/L of exactly $0.00 shows the green up-arrow (the facade only exposes `isPnlNegative`); same root cause as the Android 0.00% item above.
+- iOS was verified on one simulator size (iPhone 17); no iPad or iPhone SE-class check.
 - `Platform.kt` (`expect fun getPlatform`) is unused template code and can be removed.
 - Font subsets cover Latin-1 plus common symbols; other scripts fall back to the system font.
 - Animation smoothness was judged visually on the emulator; no frame-timing (macrobenchmark/JankStats) measurements were taken.

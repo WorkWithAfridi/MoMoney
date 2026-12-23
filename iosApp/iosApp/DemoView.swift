@@ -5,6 +5,16 @@ import SharedLogic
 /// computed by the shared Kotlin Multiplatform domain layer.
 struct DemoView: View {
     @StateObject private var viewModel = DemoViewModel()
+    @Environment(\.dynamicTypeSize) private var typeSize
+    /// Hero figure scales with Dynamic Type so it stays the largest text on the card.
+    @ScaledMetric(relativeTo: .largeTitle) private var heroSize: CGFloat = 40
+
+    /// At accessibility text sizes, rows stack vertically so figures never break mid-number.
+    private var rowLayout: AnyLayout {
+        typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(spacing: 12))
+    }
 
     var body: some View {
         ScrollView {
@@ -38,13 +48,18 @@ struct DemoView: View {
         HStack(spacing: 10) {
             BrandMark().frame(width: 26, height: 26)
             Text("MoMoney").font(.title2.weight(.heavy)).foregroundStyle(Theme.textPrimary)
+                .lineLimit(1)
             Spacer()
             Text("KMP demo")
                 .font(.caption.weight(.semibold))
+                .lineLimit(1)
                 .padding(.horizontal, 12).padding(.vertical, 6)
                 .background(Theme.surface, in: Capsule())
                 .foregroundStyle(Theme.textSecondary)
         }
+        // The wordmark and badge are branding, not content: cap their growth so the
+        // logo never wraps mid-word at accessibility sizes.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
     private var totalCard: some View {
@@ -52,18 +67,11 @@ struct DemoView: View {
         return Card {
             Text("Total portfolio value").font(.subheadline).foregroundStyle(Theme.textSecondary)
             Text(s.totalValue)
-                .font(.system(size: 40, weight: .bold)).monospacedDigit()
+                .font(.system(size: heroSize, weight: .bold)).monospacedDigit()
                 .foregroundStyle(Theme.textPrimary)
+                .lineLimit(1).minimumScaleFactor(0.5)
                 .contentTransition(.numericText())
-            HStack(spacing: 6) {
-                Image(systemName: s.isPnlNegative ? "arrow.down.right" : "arrow.up.right")
-                Text("\(s.totalPnl)  \(s.totalPnlPercent)").monospacedDigit()
-                Text("all time").foregroundStyle(Theme.textTertiary)
-            }
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(s.isPnlNegative ? Theme.negative : Theme.positive)
-            .padding(.horizontal, 10).padding(.vertical, 6)
-            .background((s.isPnlNegative ? Theme.negative : Theme.positive).opacity(0.12), in: Capsule())
+            pnlBadge(s)
             Text("BTC marked at \(s.markPrice) · \(s.tradeCount) trades")
                 .font(.footnote).foregroundStyle(Theme.textSecondary)
         }
@@ -102,20 +110,46 @@ struct DemoView: View {
         Card {
             Text("Recent activity").font(.headline).foregroundStyle(Theme.textPrimary)
             ForEach(Array(viewModel.summary.recentActivity.enumerated()), id: \.offset) { _, line in
-                HStack {
-                    Image(systemName: line.isBuy ? "arrow.down.left" : "arrow.up.right")
-                        .foregroundStyle(line.isBuy ? Theme.positive : Theme.negative)
-                        .frame(width: 32, height: 32)
-                        .background((line.isBuy ? Theme.positive : Theme.negative).opacity(0.14), in: Circle())
-                    VStack(alignment: .leading) {
-                        Text(line.title).foregroundStyle(Theme.textPrimary)
-                        Text(line.detail).font(.footnote).foregroundStyle(Theme.textSecondary)
+                rowLayout {
+                    HStack(spacing: 12) {
+                        Image(systemName: line.isBuy ? "arrow.down.left" : "arrow.up.right")
+                            .foregroundStyle(line.isBuy ? Theme.positive : Theme.negative)
+                            .frame(width: 32, height: 32)
+                            .background((line.isBuy ? Theme.positive : Theme.negative).opacity(0.14), in: Circle())
+                        VStack(alignment: .leading) {
+                            Text(line.title).foregroundStyle(Theme.textPrimary)
+                            Text(line.detail).font(.footnote).monospacedDigit().foregroundStyle(Theme.textSecondary)
+                        }
                     }
-                    Spacer()
+                    if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
                     Text(line.amount).monospacedDigit().foregroundStyle(Theme.textPrimary)
+                        .lineLimit(1).minimumScaleFactor(0.6)
                 }
+                .accessibilityElement(children: .combine)
             }
         }
+    }
+
+    private func pnlBadge(_ s: PortfolioSummaryItem) -> some View {
+        let tint = s.isPnlNegative ? Theme.negative : Theme.positive
+        let stacked = typeSize.isAccessibilitySize
+        let layout = stacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+            : AnyLayout(HStackLayout(spacing: 6))
+        return layout {
+            HStack(spacing: 6) {
+                Image(systemName: s.isPnlNegative ? "arrow.down.right" : "arrow.up.right")
+                Text(s.totalPnl).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+            }
+            Text(s.totalPnlPercent).monospacedDigit().lineLimit(1)
+            Text("all time").foregroundStyle(Theme.textTertiary).lineLimit(1)
+        }
+        .font(.subheadline.weight(.semibold))
+        .foregroundStyle(tint)
+        .padding(.horizontal, stacked ? 14 : 10).padding(.vertical, stacked ? 10 : 6)
+        // A capsule only reads as a pill on one line; stacked content gets a rounded rect.
+        .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: stacked ? 16 : 100, style: .continuous))
+        .accessibilityElement(children: .combine)
     }
 
     private func legend(color: Color, label: String, value: String) -> some View {
@@ -128,14 +162,18 @@ struct DemoView: View {
     }
 
     private func walletRow(symbol: String, tint: Color, name: String, detail: String, value: String) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: symbol).font(.title).foregroundStyle(tint)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(name).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.textPrimary)
-                Text(detail).font(.footnote).monospacedDigit().foregroundStyle(Theme.textSecondary)
+        rowLayout {
+            HStack(spacing: 12) {
+                Image(systemName: symbol).font(.title).foregroundStyle(tint)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(name).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.textPrimary)
+                    Text(detail).font(.footnote).monospacedDigit().foregroundStyle(Theme.textSecondary)
+                        .lineLimit(1).minimumScaleFactor(0.6)
+                }
             }
-            Spacer()
+            if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
             Text(value).monospacedDigit().foregroundStyle(Theme.textPrimary)
+                .lineLimit(1).minimumScaleFactor(0.6)
         }
         .accessibilityElement(children: .combine)
     }
